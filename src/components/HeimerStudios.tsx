@@ -47,6 +47,99 @@ const WORKS = [
   { file: "sky-room.webp", title: "Sky Room", tag: "3D Art" },
 ]
 
+type Media = { type: "image" | "video"; src: string; title: string; poster?: string }
+const W = (f: string) => `${import.meta.env.BASE_URL}work/${f}`
+const SAMPLE_VIDEO = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+/** Edit these lists to change what each service's "View Works" box shows. Use images or videos (file paths or URLs). */
+const SERVICE_WORKS: Record<string, Media[]> = {
+  "3D Animation": [
+    { type: "image", src: W("race-car.webp"), title: "Race Car" },
+    { type: "image", src: W("mustang.webp"), title: "Mustang" },
+    { type: "image", src: W("sky-room.webp"), title: "Sky Room" },
+    { type: "video", src: SAMPLE_VIDEO, title: "Animation reel (placeholder)", poster: W("cave.webp") },
+  ],
+  VFX: [
+    { type: "image", src: W("cave.webp"), title: "Cave" },
+    { type: "video", src: SAMPLE_VIDEO, title: "VFX breakdown (placeholder)", poster: W("scope.webp") },
+  ],
+  "Motion Graphic": [{ type: "video", src: SAMPLE_VIDEO, title: "Motion promo (placeholder)", poster: W("scope-side.webp") }],
+  "Brand Identity": [
+    { type: "image", src: W("scope.webp"), title: "Brand sample (placeholder)" },
+    { type: "image", src: W("scope-front.webp"), title: "Brand sample (placeholder)" },
+    { type: "image", src: W("scope-side.webp"), title: "Brand sample (placeholder)" },
+  ],
+  "Graphic Designing": [
+    { type: "image", src: W("sky-room.webp"), title: "Poster (placeholder)" },
+    { type: "image", src: W("mustang.webp"), title: "Social creative (placeholder)" },
+  ],
+  "Video Editing": [
+    { type: "video", src: SAMPLE_VIDEO, title: "Edit reel (placeholder)", poster: W("race-car.webp") },
+    { type: "video", src: SAMPLE_VIDEO, title: "Short (placeholder)", poster: W("cave.webp") },
+  ],
+}
+
+function Thumb({ m }: { m: Media }) {
+  return m.type === "image" ? (
+    <img src={m.src} alt="" loading="lazy" />
+  ) : m.poster ? (
+    <img src={m.poster} alt="" loading="lazy" />
+  ) : (
+    <video src={m.src} muted playsInline preload="metadata" />
+  )
+}
+
+function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
+  const items = SERVICE_WORKS[title] ?? []
+  const [open, setOpen] = React.useState<number | null>(null)
+  const openRef = React.useRef(open)
+  openRef.current = open
+  React.useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      if (openRef.current !== null) setOpen(null)
+      else onClose()
+    }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    window.addEventListener("keydown", k)
+    return () => {
+      window.removeEventListener("keydown", k)
+      document.body.style.overflow = prev
+    }
+  }, [onClose])
+  const cols = Math.min(Math.max(items.length, 1), 3)
+  const m = open !== null ? items[open] : null
+  return (
+    <div className="hs-sc-back" onClick={onClose}>
+      <div className="hs-sc-box" role="dialog" aria-modal="true" aria-label={title + " works"} style={{ width: `min(94vw, ${cols * 320 + 64}px)` }} onClick={(e) => e.stopPropagation()}>
+        <div className="hs-sc-top">
+          <button type="button" className="hs-sc-btn" onClick={onClose}>← Back</button>
+          <h3>{title}</h3>
+          <span>{items.length} {items.length === 1 ? "work" : "works"}</span>
+        </div>
+        <div className="hs-sc-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          {items.map((it, i) => (
+            <button type="button" key={i} className="hs-sc-item" onClick={() => setOpen(i)} aria-label={"Open " + it.title}>
+              <Thumb m={it} />
+              {it.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
+              <span className="hs-sc-cap">{it.title}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {m && (
+        <div className="hs-lb" onClick={(e) => { e.stopPropagation(); setOpen(null) }}>
+          <button type="button" className="hs-sc-btn hs-lb-close" onClick={(e) => { e.stopPropagation(); setOpen(null) }}>Close ✕</button>
+          <div className="hs-lb-media" onClick={(e) => e.stopPropagation()}>
+            {m.type === "image" ? <img src={m.src} alt={m.title} /> : <video src={m.src} poster={m.poster} controls autoPlay playsInline />}
+            <p>{m.title}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const MANIFESTO =
   "Our goal is to turn your ideas into unmistakable reality, giving you space to lead the story while we build the visual world around it. From rough concept to final execution, we make sure the result hits with clarity."
 
@@ -62,6 +155,8 @@ function Roll({ children }: { children: React.ReactNode }) {
 export default function HeimerStudios() {
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const [clock, setClock] = React.useState("")
+  const [showcase, setShowcase] = React.useState<string | null>(null)
+  const closeShowcase = React.useCallback(() => setShowcase(null), [])
   const tpl = (id: string) => TEMPLATE_ASSETS + id + ".webp"
   const words = React.useMemo(() => MANIFESTO.split(" "), [])
 
@@ -253,10 +348,29 @@ export default function HeimerStudios() {
                   <li key={t}>{t}</li>
                 ))}
               </ul>
+              {(() => {
+                const items = SERVICE_WORKS[s.title] ?? []
+                return (
+                  <button type="button" className="hs-wbox" onClick={() => setShowcase(s.title)} aria-label={"View " + s.title + " works"}>
+                    <span className="hs-wstack">
+                      {items.slice(0, 3).map((m, i) => (
+                        <span key={i} className={"hs-wcard hs-wc" + i}><Thumb m={m} /></span>
+                      ))}
+                    </span>
+                    <span className="hs-wmeta">
+                      <span className="hs-wbadge">{s.title}</span>
+                      <b>View Works →</b>
+                      <small>{items.length} {items.length === 1 ? "item" : "items"}</small>
+                    </span>
+                  </button>
+                )
+              })()}
             </article>
           ))}
         </div>
       </section>
+
+      {showcase && <Showcase title={showcase} onClose={closeShowcase} />}
 
       {/* 4 — featured work: everything in one grid */}
       <section className="hs-feat">
