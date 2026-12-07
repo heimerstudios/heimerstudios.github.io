@@ -220,7 +220,7 @@ export default function HeimerStudios() {
         </ul>
         <div className="hs-marquee" aria-hidden="true">
           <div className="hs-mtrack">
-            {[0, 1].map((k) => (
+            {[0, 1, 2, 3].map((k) => (
               <div className="hs-mset" key={k}>
                 {SOFTWARE.map((t) => (
                   <span className="hs-tool" key={t.name}>

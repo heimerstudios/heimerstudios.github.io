@@ -248,7 +248,6 @@
 .hs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hs-marquee { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 .hs-mtrack { display: flex; width: max-content; animation: hs-marquee 34s linear infinite; will-change: transform; }
-.hs-marquee:hover .hs-mtrack { animation-play-state: paused; }
 .hs-mset { display: flex; flex-shrink: 0; gap: 72px; padding-right: 72px; }
 .hs-tool { display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: clamp(22px, 2.4vw, 34px); letter-spacing: 0.01em; color: rgba(255, 255, 255, 0.62); transition: color 0.3s; }
 .hs-tool svg { width: 1.15em; height: 1.15em; flex-shrink: 0; }
