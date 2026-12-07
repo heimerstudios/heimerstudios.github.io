@@ -1,0 +1,23 @@
+[
+ {
+  "capability": "code",
+  "source": "code archive",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "database/auth/storage/integrations",
+  "source": "none detected (static portfolio site)",
+  "outcome": "not applicable",
+  "status": "verified",
+  "next_action": null
+ },
+ {
+  "capability": "closing portrait image",
+  "source": "CDN asset from original project",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "user re-uploads oppenheimer-portrait.jpeg"
+ }
+]

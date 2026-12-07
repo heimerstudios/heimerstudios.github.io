@@ -73,6 +73,8 @@
 }
 
 :root {
+  --studio-origin-bg: oklch(0 0 0);
+  --studio-origin-vignette: radial-gradient(ellipse 70% 80% at 50% 35%, oklch(0 0 0 / 0%) 35%, oklch(0 0 0 / 70%) 85%, oklch(0 0 0) 100%), linear-gradient(to bottom, oklch(0 0 0) 0%, oklch(0 0 0 / 0%) 12%, oklch(0 0 0 / 15%) 40%, oklch(0 0 0 / 85%) 70%, oklch(0 0 0) 100%);
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -150,7 +152,8 @@
   }
 
   body {
-    background-color: var(--color-background);
+    margin: 0;
+    background-color: #000;
     color: var(--color-foreground);
   }
 }

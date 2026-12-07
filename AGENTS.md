@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Heimer Studios
+- Site was migrated from a Vite SPA; the page lives in src/components/HeimerStudios.tsx with its own heimer.css, rendered by src/routes/index.tsx. Why: keeps the original design intact.
+- Work images are served from public/work/ (referenced via BASE_URL). Why: preserves original paths.
+- Uploaded closing portraits use imported CDN asset pointers and CSS-only tonal treatments. Why: keeps the original photograph intact and repository media lightweight.
