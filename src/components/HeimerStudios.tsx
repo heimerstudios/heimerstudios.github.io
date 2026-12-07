@@ -19,7 +19,6 @@ const BRAND = "HEIMER STUDIOS"
 const EMAIL = "contact.heimer.studios@gmail.com"
 const INSTAGRAM_URL = "https://www.instagram.com/heimer.studios/"
 const INSTAGRAM_HANDLE = "@heimer.studios"
-const QUOTE = "Now I am become Death,"
 
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v)
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a))
@@ -325,7 +324,6 @@ export default function HeimerStudios() {
             <h2 className="hs-display hs-origin-wordmark" aria-label="Oppenheimer Studios">
               <span className="hs-origin-soft" aria-hidden="true">Oppen</span><span className="hs-origin-sharp" aria-hidden="true">heimer</span><span className="hs-origin-suffix" aria-hidden="true">studios</span>
             </h2>
-            <p className="hs-origin-quote">{QUOTE}</p>
             <p className="hs-origin-caption">Origin of Heimer — inspired by J. Robert Oppenheimer.</p>
           </div>
           <footer className="hs-foot">
