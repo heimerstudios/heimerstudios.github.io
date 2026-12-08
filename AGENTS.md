@@ -33,3 +33,4 @@ use the editor.
 - Site was migrated from a Vite SPA; the page lives in src/components/HeimerStudios.tsx with its own heimer.css, rendered by src/routes/index.tsx. Why: keeps the original design intact.
 - Work images are served from public/work/ (referenced via BASE_URL). Why: preserves original paths.
 - Uploaded closing portraits use imported CDN asset pointers and CSS-only tonal treatments. Why: keeps the original photograph intact and repository media lightweight.
+- Service catalog order and sub-items live in services.ts, separate from media assignments in works.ts; empty arrays render a shared empty state. Why: keeps ordering testable and avoids fabricated portfolio media.

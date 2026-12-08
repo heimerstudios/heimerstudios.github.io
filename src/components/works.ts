@@ -1,7 +1,6 @@
 /** Works shown on the site. Videos and images come from the studio's Google Drive, copied to the site's CDN
  * (Drive files are private, so browsers cannot stream them directly). `drive` is the original file, linked from the viewer. */
 export type Media = { type: "image" | "video"; src: string; title: string; aspect: "landscape" | "portrait" | "square"; poster?: string; drive?: string }
-const W = (f: string) => `${import.meta.env.BASE_URL}work/${f}`
 
 export const FEATURED: Media[] = [
   {
@@ -165,14 +164,7 @@ export const SERVICE_WORKS: Record<string, Media[]> = {
       "drive": "https://drive.google.com/file/d/1uFN98ee9a-poEd8j-TDSdh98xL_CJhV3/view?usp=drivesdk"
     }
   ],
-  "VFX": [
-    {
-      "type": "image",
-      "title": "Cave",
-      "src": W("cave.webp"),
-      "aspect": "landscape"
-    }
-  ],
+  "VFX": [],
   "Motion Graphic": [
     {
       "type": "video",
@@ -183,26 +175,7 @@ export const SERVICE_WORKS: Record<string, Media[]> = {
       "poster": "/__l5e/assets-v1/bf943248-a67d-4209-a716-30d15fcacfa6/motion-graphics-1kTai0-cover.webp"
     }
   ],
-  "Brand Identity": [
-    {
-      "type": "image",
-      "title": "Sci-Fi Scope",
-      "src": W("scope.webp"),
-      "aspect": "landscape"
-    },
-    {
-      "type": "image",
-      "title": "Scope — Front",
-      "src": W("scope-front.webp"),
-      "aspect": "landscape"
-    },
-    {
-      "type": "image",
-      "title": "Scope — Side",
-      "src": W("scope-side.webp"),
-      "aspect": "landscape"
-    }
-  ],
+  "Brand Identity": [],
   "Graphic Designing": [
     {
       "type": "image",

@@ -269,6 +269,9 @@
 .hs-wmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-left: 10px; }
 .hs-wmeta b { font-size: 15px; font-weight: 600; }
 .hs-wmeta small { font-size: 12px; color: var(--mute); }
+.hs-wbox-empty { min-height: 94px; }
+.hs-wquote { color: var(--mute); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.hs-sc-empty { padding: 24px 0 16px; color: var(--mute); font-size: 15px; line-height: 1.7; }
 .hs-sc-back { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); backdrop-filter: blur(12px); animation: hs-fade .25s ease; }
 .hs-sc-box { max-height: 85vh; overflow-y: auto; background: #0b0b0b; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 28px 32px; color: #fff; animation: hs-pop .3s cubic-bezier(.2,.8,.2,1); }
 .hs-sc-top { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }

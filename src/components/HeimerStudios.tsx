@@ -2,6 +2,7 @@ import * as React from "react"
 import { ScrambleText } from "./ScrambleText"
 import { GmailMark, InstagramMark, LinkedInMark, XMark } from "./BrandMarks"
 import { SOFTWARE } from "./SoftwareMarks"
+import { SERVICES, EMPTY_WORK_QUOTE } from "./services"
 import "./heimer.css"
 
 /*
@@ -28,19 +29,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** how lit word i of n is (0 dim → 1 full) when the manifesto has revealed fraction r */
 const wordLevel = (i: number, n: number, r: number) => clamp(r * (n + 4) - i, 0, 1)
 
-const SERVICES = [
-  { title: "3D Animation", items: ["Product & character animation", "Cinematic shots & camera work", "Modelling, texturing & rigging", "Lighting & rendering"] },
-  { title: "VFX", items: ["Compositing", "Cleanup & rotoscoping", "Simulations & particles", "CGI blended into live footage"] },
-  { title: "Motion Graphic", items: ["Logo & title animation", "Promos & explainers", "Social media motion", "Lower thirds & overlays"] },
-  { title: "Brand Identity", items: ["Logo design", "Colour & typography systems", "Brand guidelines", "Stationery & merch"] },
-  { title: "Graphic Designing", items: ["Posters & flyers", "Social media creatives", "Thumbnails & banners", "Print layouts"] },
-  { title: "Video Editing", items: ["Reels & shorts", "YouTube & long-form", "Cuts, pacing & transitions", "Colour grading"] },
-]
-
 import { FEATURED, SERVICE_WORKS, type Media } from "./works"
 
 function Thumb({ m }: { m: Media }) {
-  return m.poster ? <img src={m.poster} alt="" loading="lazy" /> : <video src={m.src} muted playsInline preload="metadata" />
+  return m.type === "image" || m.poster ? <img src={m.poster ?? m.src} alt="" loading="lazy" /> : <video src={m.src} muted playsInline preload="metadata" />
 }
 
 /** Full-size viewer. The page behind stays visible but strongly blurred. */
@@ -96,14 +88,16 @@ function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
           <button type="button" className="hs-sc-btn" onClick={onClose}>← Back</button>
           <h3>{title}</h3>
         </div>
-        <div className="hs-sc-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {items.length === 0 ? (
+          <p className="hs-sc-empty">{EMPTY_WORK_QUOTE}</p>
+        ) : <div className="hs-sc-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {items.map((it, i) => (
             <button type="button" key={i} className={"hs-sc-item hs-" + it.aspect} onClick={() => setOpen(i)} aria-label={"Open " + it.title}>
               <Thumb m={it} />
               {it.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       {m && <Lightbox m={m} onClose={() => setOpen(null)} />}
     </div>
@@ -331,15 +325,15 @@ export default function HeimerStudios() {
               {(() => {
                 const items = SERVICE_WORKS[s.title] ?? []
                 return (
-                  <button type="button" className="hs-wbox" onClick={() => setShowcase(s.title)} aria-label={"View " + s.title + " works"}>
-                    <span className="hs-wstack">
+                  <button type="button" className={"hs-wbox" + (items.length === 0 ? " hs-wbox-empty" : "")} onClick={() => setShowcase(s.title)} aria-label={"View " + s.title + " works"}>
+                    {items.length === 0 ? <span className="hs-wquote">{EMPTY_WORK_QUOTE}</span> : <><span className="hs-wstack">
                       {items.slice(0, 3).map((m, i) => (
                         <span key={i} className={"hs-wcard hs-wc" + i}><Thumb m={m} /></span>
                       ))}
                     </span>
                     <span className="hs-wmeta">
                       <b>View Works →</b>
-                    </span>
+                    </span></>}
                   </button>
                 )
               })()}
