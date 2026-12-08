@@ -30,9 +30,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const wordLevel = (i: number, n: number, r: number) => clamp(r * (n + 4) - i, 0, 1)
 
 import { FEATURED, SERVICE_WORKS, type Media } from "./works"
+import { assetUrl } from "@/lib/asset-url"
 
 function Thumb({ m }: { m: Media }) {
-  return m.type === "image" || m.poster ? <img src={m.poster ?? m.src} alt="" loading="lazy" /> : <video src={m.src} muted playsInline preload="metadata" />
+  return m.type === "image" || m.poster ? <img src={assetUrl(m.poster ?? m.src)} alt="" loading="lazy" /> : <video src={assetUrl(m.src)} muted playsInline preload="metadata" />
 }
 
 /** Full-size viewer. The page behind stays visible but strongly blurred. */
@@ -45,9 +46,9 @@ function Lightbox({ m, onClose }: { m: Media; onClose: () => void }) {
         {failed ? (
           <div className="hs-lb-fail">This file can&rsquo;t play here.</div>
         ) : m.type === "image" ? (
-          <img src={m.src} alt={m.title} onError={() => setFailed(true)} />
+          <img src={assetUrl(m.src)} alt={m.title} onError={() => setFailed(true)} />
         ) : (
-          <video src={m.src} poster={m.poster} controls autoPlay playsInline onError={() => setFailed(true)} />
+          <video src={assetUrl(m.src)} poster={m.poster ? assetUrl(m.poster) : undefined} controls autoPlay playsInline onError={() => setFailed(true)} />
         )}
         <p>
           {m.title}
