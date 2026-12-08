@@ -1,6 +1,6 @@
 import * as React from "react"
 import { ScrambleText } from "./ScrambleText"
-import { GmailMark, InstagramMark } from "./BrandMarks"
+import { GmailMark, InstagramMark, LinkedInMark, XMark } from "./BrandMarks"
 import { SOFTWARE } from "./SoftwareMarks"
 import "./heimer.css"
 
@@ -18,6 +18,8 @@ const BRAND = "HEIMER STUDIOS"
 const EMAIL = "contact.heimer.studios@gmail.com"
 const INSTAGRAM_URL = "https://www.instagram.com/heimer.studios/"
 const INSTAGRAM_HANDLE = "@heimer.studios"
+const LINKEDIN_URL = "https://www.linkedin.com/in/heimer-studios-7aa03b455/"
+const X_URL = "https://x.com/HeimerStudios"
 
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v)
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a))
@@ -380,7 +382,7 @@ export default function HeimerStudios() {
         </header>
         <div className="hs-people">
           <div className="hs-person">
-            <a className="hs-avatar hs-avatar-gmail" href={"mailto:" + EMAIL} aria-label={"Email " + EMAIL}>
+            <a className="hs-avatar hs-avatar-social" href={"mailto:" + EMAIL} aria-label={"Email " + EMAIL}>
               <GmailMark />
             </a>
             <h3>Gmail</h3>
@@ -392,7 +394,7 @@ export default function HeimerStudios() {
             </div>
           </div>
           <div className="hs-person">
-            <a className="hs-avatar hs-avatar-ig" href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Heimer Studios on Instagram">
+            <a className="hs-avatar hs-avatar-social" href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Heimer Studios on Instagram">
               <InstagramMark />
             </a>
             <h3>Instagram</h3>
@@ -401,6 +403,26 @@ export default function HeimerStudios() {
               <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
                 {INSTAGRAM_HANDLE}
               </a>
+            </div>
+          </div>
+          <div className="hs-person">
+            <a className="hs-avatar hs-avatar-social" href={LINKEDIN_URL} target="_blank" rel="noreferrer" aria-label="Heimer Studios on LinkedIn">
+              <LinkedInMark />
+            </a>
+            <h3>LinkedIn</h3>
+            <p>Connections &amp; collaborations</p>
+            <div className="hs-plinks">
+              <a href={LINKEDIN_URL} target="_blank" rel="noreferrer">Heimer Studios</a>
+            </div>
+          </div>
+          <div className="hs-person">
+            <a className="hs-avatar hs-avatar-social" href={X_URL} target="_blank" rel="noreferrer" aria-label="Heimer Studios on X">
+              <XMark />
+            </a>
+            <h3>X</h3>
+            <p>Updates &amp; conversations</p>
+            <div className="hs-plinks">
+              <a href={X_URL} target="_blank" rel="noreferrer">@HeimerStudios</a>
             </div>
           </div>
         </div>
