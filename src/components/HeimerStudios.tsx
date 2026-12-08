@@ -99,7 +99,6 @@ function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
             <button type="button" key={i} className={"hs-sc-item hs-" + it.aspect} onClick={() => setOpen(i)} aria-label={"Open " + it.title}>
               <Thumb m={it} />
               {it.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
-              <span className="hs-sc-cap">{it.title}</span>
             </button>
           ))}
         </div>
