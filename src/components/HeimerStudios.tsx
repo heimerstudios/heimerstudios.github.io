@@ -13,7 +13,6 @@ import "./heimer.css"
  * and set TEMPLATE_ASSETS to `${import.meta.env.BASE_URL}assets/`.
  */
 const TEMPLATE_ASSETS = "https://kedhar-components.pages.dev/crimson-reach-template/"
-const WORK_BASE = `${import.meta.env.BASE_URL}work/`
 
 const BRAND = "HEIMER STUDIOS"
 const EMAIL = "contact.heimer.studios@gmail.com"
@@ -36,55 +35,34 @@ const SERVICES = [
   { title: "Video Editing", items: ["Reels & shorts", "YouTube & long-form", "Cuts, pacing & transitions", "Colour grading"] },
 ]
 
-/** Edit this list to change the grid. The layout slots (g1…g7) are set in heimer.css. */
-const WORKS = [
-  { file: "race-car.webp", title: "Race Car", tag: "3D Art" },
-  { file: "mustang.webp", title: "Mustang", tag: "3D Art" },
-  { file: "cave.webp", title: "Cave", tag: "3D Art" },
-  { file: "scope.webp", title: "Sci-Fi Scope", tag: "3D Art" },
-  { file: "scope-front.webp", title: "Scope — Front", tag: "3D Art" },
-  { file: "scope-side.webp", title: "Scope — Side", tag: "3D Art" },
-  { file: "sky-room.webp", title: "Sky Room", tag: "3D Art" },
-]
-
-type Media = { type: "image" | "video"; src: string; title: string; poster?: string }
-const W = (f: string) => `${import.meta.env.BASE_URL}work/${f}`
-const SAMPLE_VIDEO = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
-/** Edit these lists to change what each service's "View Works" box shows. Use images or videos (file paths or URLs). */
-const SERVICE_WORKS: Record<string, Media[]> = {
-  "3D Animation": [
-    { type: "image", src: W("race-car.webp"), title: "Race Car" },
-    { type: "image", src: W("mustang.webp"), title: "Mustang" },
-    { type: "image", src: W("sky-room.webp"), title: "Sky Room" },
-    { type: "video", src: SAMPLE_VIDEO, title: "Animation reel (placeholder)", poster: W("cave.webp") },
-  ],
-  VFX: [
-    { type: "image", src: W("cave.webp"), title: "Cave" },
-    { type: "video", src: SAMPLE_VIDEO, title: "VFX breakdown (placeholder)", poster: W("scope.webp") },
-  ],
-  "Motion Graphic": [{ type: "video", src: SAMPLE_VIDEO, title: "Motion promo (placeholder)", poster: W("scope-side.webp") }],
-  "Brand Identity": [
-    { type: "image", src: W("scope.webp"), title: "Brand sample (placeholder)" },
-    { type: "image", src: W("scope-front.webp"), title: "Brand sample (placeholder)" },
-    { type: "image", src: W("scope-side.webp"), title: "Brand sample (placeholder)" },
-  ],
-  "Graphic Designing": [
-    { type: "image", src: W("sky-room.webp"), title: "Poster (placeholder)" },
-    { type: "image", src: W("mustang.webp"), title: "Social creative (placeholder)" },
-  ],
-  "Video Editing": [
-    { type: "video", src: SAMPLE_VIDEO, title: "Edit reel (placeholder)", poster: W("race-car.webp") },
-    { type: "video", src: SAMPLE_VIDEO, title: "Short (placeholder)", poster: W("cave.webp") },
-  ],
-}
+import { FEATURED, SERVICE_WORKS, type Media } from "./works"
 
 function Thumb({ m }: { m: Media }) {
-  return m.type === "image" ? (
-    <img src={m.src} alt="" loading="lazy" />
-  ) : m.poster ? (
-    <img src={m.poster} alt="" loading="lazy" />
-  ) : (
-    <video src={m.src} muted playsInline preload="metadata" />
+  return m.poster ? <img src={m.poster} alt="" loading="lazy" /> : <video src={m.src} muted playsInline preload="metadata" />
+}
+
+/** Full-size viewer. The page behind stays visible but strongly blurred. */
+function Lightbox({ m, onClose }: { m: Media; onClose: () => void }) {
+  const [failed, setFailed] = React.useState(false)
+  return (
+    <div className="hs-lb" onClick={(e) => { e.stopPropagation(); onClose() }}>
+      <button type="button" className="hs-sc-btn hs-lb-close" onClick={(e) => { e.stopPropagation(); onClose() }}>Close ✕</button>
+      <div className={"hs-lb-media hs-lb-" + m.aspect} onClick={(e) => e.stopPropagation()}>
+        {failed ? (
+          <div className="hs-lb-fail">This file can&rsquo;t play here.</div>
+        ) : m.type === "image" ? (
+          <img src={m.src} alt={m.title} onError={() => setFailed(true)} />
+        ) : (
+          <video src={m.src} poster={m.poster} controls autoPlay playsInline onError={() => setFailed(true)} />
+        )}
+        <p>
+          {m.title}
+          {m.drive && (
+            <> · <a href={m.drive} target="_blank" rel="noreferrer">Open in Google Drive ↗</a></>
+          )}
+        </p>
+      </div>
+    </div>
   )
 }
 
@@ -115,11 +93,10 @@ function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
         <div className="hs-sc-top">
           <button type="button" className="hs-sc-btn" onClick={onClose}>← Back</button>
           <h3>{title}</h3>
-          <span>{items.length} {items.length === 1 ? "work" : "works"}</span>
         </div>
         <div className="hs-sc-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {items.map((it, i) => (
-            <button type="button" key={i} className="hs-sc-item" onClick={() => setOpen(i)} aria-label={"Open " + it.title}>
+            <button type="button" key={i} className={"hs-sc-item hs-" + it.aspect} onClick={() => setOpen(i)} aria-label={"Open " + it.title}>
               <Thumb m={it} />
               {it.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
               <span className="hs-sc-cap">{it.title}</span>
@@ -127,15 +104,7 @@ function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
           ))}
         </div>
       </div>
-      {m && (
-        <div className="hs-lb" onClick={(e) => { e.stopPropagation(); setOpen(null) }}>
-          <button type="button" className="hs-sc-btn hs-lb-close" onClick={(e) => { e.stopPropagation(); setOpen(null) }}>Close ✕</button>
-          <div className="hs-lb-media" onClick={(e) => e.stopPropagation()}>
-            {m.type === "image" ? <img src={m.src} alt={m.title} /> : <video src={m.src} poster={m.poster} controls autoPlay playsInline />}
-            <p>{m.title}</p>
-          </div>
-        </div>
-      )}
+      {m && <Lightbox m={m} onClose={() => setOpen(null)} />}
     </div>
   )
 }
@@ -157,6 +126,16 @@ export default function HeimerStudios() {
   const [clock, setClock] = React.useState("")
   const [showcase, setShowcase] = React.useState<string | null>(null)
   const closeShowcase = React.useCallback(() => setShowcase(null), [])
+  const [featOpen, setFeatOpen] = React.useState<number | null>(null)
+  const closeFeat = React.useCallback(() => setFeatOpen(null), [])
+  React.useEffect(() => {
+    if (featOpen === null) return
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setFeatOpen(null)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    window.addEventListener("keydown", k)
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev }
+  }, [featOpen])
   const tpl = (id: string) => TEMPLATE_ASSETS + id + ".webp"
   const words = React.useMemo(() => MANIFESTO.split(" "), [])
 
@@ -360,7 +339,6 @@ export default function HeimerStudios() {
                     <span className="hs-wmeta">
                       <span className="hs-wbadge">{s.title}</span>
                       <b>View Works →</b>
-                      <small>{items.length} {items.length === 1 ? "item" : "items"}</small>
                     </span>
                   </button>
                 )
@@ -381,16 +359,17 @@ export default function HeimerStudios() {
           <p>A look at what we&rsquo;ve made</p>
         </header>
         <div className="hs-grid">
-          {WORKS.map((w, i) => (
-            <figure key={w.file} className={"hs-tile hs-g" + (i + 1)}>
-              <img src={WORK_BASE + w.file} alt={w.title} loading="lazy" />
-              <figcaption>
+          {FEATURED.map((w, i) => (
+            <button type="button" key={w.src} className={"hs-tile hs-" + w.aspect} onClick={() => setFeatOpen(i)} aria-label={"Open " + w.title}>
+              <Thumb m={w} />
+              {w.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
+              <span className="hs-tcap">
                 <b>{w.title}</b>
-                <span>{w.tag}</span>
-              </figcaption>
-            </figure>
+              </span>
+            </button>
           ))}
         </div>
+        {featOpen !== null && FEATURED[featOpen] && <Lightbox m={FEATURED[featOpen]} onClose={closeFeat} />}
       </section>
 
       {/* 5 — contact */}
