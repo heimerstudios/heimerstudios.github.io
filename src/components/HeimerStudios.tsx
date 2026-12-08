@@ -336,7 +336,6 @@ export default function HeimerStudios() {
                       ))}
                     </span>
                     <span className="hs-wmeta">
-                      <span className="hs-wbadge">{s.title}</span>
                       <b>View Works →</b>
                     </span>
                   </button>

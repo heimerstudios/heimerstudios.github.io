@@ -267,7 +267,6 @@
 .hs-wc0 { z-index: 3; } .hs-wc1 { z-index: 2; transform: translate(6px,-5px) rotate(4deg); } .hs-wc2 { z-index: 1; transform: translate(12px,-10px) rotate(8deg); }
 .hs-wbox:hover .hs-wc1 { transform: translate(10px,-8px) rotate(7deg); } .hs-wbox:hover .hs-wc2 { transform: translate(20px,-14px) rotate(13deg); }
 .hs-wmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-left: 10px; }
-.hs-wbadge { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-wmeta b { font-size: 15px; font-weight: 600; }
 .hs-wmeta small { font-size: 12px; color: var(--mute); }
 .hs-sc-back { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); backdrop-filter: blur(12px); animation: hs-fade .25s ease; }
