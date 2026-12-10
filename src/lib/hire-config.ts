@@ -8,7 +8,7 @@
  * TERMS_VERSION: bump this whenever the text in legal-terms.ts changes, so each acceptance
  * records exactly which version the freelancer agreed to.
  */
-export const HIRE_API_URL = ""
+export const HIRE_API_URL = "https://script.google.com/macros/s/AKfycby29wqocnC6ByNq2laKnbkVuw2QLvaFsZ2DQshJJmdBsXb443KS-HxZdib2pd_q0OzA/exec";
 
 export const TERMS_VERSION = "1.0"
 
