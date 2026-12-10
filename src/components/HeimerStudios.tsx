@@ -3,6 +3,8 @@ import { ScrambleText } from "./ScrambleText"
 import { GmailMark, InstagramMark, LinkedInMark, XMark } from "./BrandMarks"
 import { SOFTWARE } from "./SoftwareMarks"
 import { SERVICES, EMPTY_WORK_QUOTE } from "./services"
+import HireModal from "./HireFlow"
+import { readTokenFromUrl } from "@/lib/hire-api"
 import "./heimer.css"
 
 /*
@@ -124,6 +126,18 @@ export default function HeimerStudios() {
   const closeShowcase = React.useCallback(() => setShowcase(null), [])
   const [featOpen, setFeatOpen] = React.useState<number | null>(null)
   const closeFeat = React.useCallback(() => setFeatOpen(null), [])
+  // "Get Hired" flow: a valid ?onboard_token=... in the URL opens the onboarding card straight away
+  const [hireOpen, setHireOpen] = React.useState(false)
+  const [hireToken, setHireToken] = React.useState("")
+  const closeHire = React.useCallback(() => setHireOpen(false), [])
+  const finishHire = React.useCallback(() => setHireToken(""), [])
+  React.useEffect(() => {
+    const t = readTokenFromUrl()
+    if (t) {
+      setHireToken(t)
+      setHireOpen(true)
+    }
+  }, [])
   React.useEffect(() => {
     if (featOpen === null) return
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFeatOpen(null)
@@ -234,6 +248,9 @@ export default function HeimerStudios() {
               <Roll>Contact</Roll>
             </a>
           </div>
+          <button type="button" className={"hs-hire-btn" + (hireToken ? " hs-hire-pulse" : "")} onClick={() => setHireOpen(true)}>
+            <Roll>{hireToken ? "Complete Onboarding" : "Get Hired"}</Roll>
+          </button>
         </nav>
       </div>
 
@@ -344,6 +361,7 @@ export default function HeimerStudios() {
       </section>
 
       {showcase && <Showcase title={showcase} onClose={closeShowcase} />}
+      {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
       {/* 4 — featured work: everything in one grid */}
       <section className="hs-feat">
