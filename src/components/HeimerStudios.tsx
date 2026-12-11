@@ -4,6 +4,7 @@ import { GmailMark, InstagramMark, LinkedInMark, XMark } from "./BrandMarks"
 import { SOFTWARE } from "./SoftwareMarks"
 import { SERVICES, EMPTY_WORK_QUOTE } from "./services"
 import HireModal from "./HireFlow"
+import PricingPage from "./PricingPage"
 import { readTokenFromUrl } from "@/lib/hire-api"
 import "./heimer.css"
 
@@ -131,6 +132,30 @@ export default function HeimerStudios() {
   const [hireToken, setHireToken] = React.useState("")
   const closeHire = React.useCallback(() => setHireOpen(false), [])
   const finishHire = React.useCallback(() => setHireToken(""), [])
+  // Pricing page: full-screen sheet, linkable as /#pricing (back button closes it)
+  const [pricingOpen, setPricingOpen] = React.useState(false)
+  const openPricing = React.useCallback((e?: React.MouseEvent) => {
+    e?.preventDefault()
+    setPricingOpen(true)
+    if (window.location.hash !== "#pricing") window.history.pushState({ pricing: true }, "", "#pricing")
+  }, [])
+  const closePricing = React.useCallback(() => {
+    setPricingOpen(false)
+    if (window.location.hash === "#pricing") {
+      if ((window.history.state as { pricing?: boolean } | null)?.pricing) window.history.back()
+      else window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    }
+  }, [])
+  React.useEffect(() => {
+    const sync = () => setPricingOpen(window.location.hash === "#pricing")
+    sync()
+    window.addEventListener("popstate", sync)
+    window.addEventListener("hashchange", sync)
+    return () => {
+      window.removeEventListener("popstate", sync)
+      window.removeEventListener("hashchange", sync)
+    }
+  }, [])
   React.useEffect(() => {
     const t = readTokenFromUrl()
     if (t) {
@@ -243,6 +268,9 @@ export default function HeimerStudios() {
             </a>
             <a href="#" onClick={go(".hs-feat")}>
               <Roll>Featured Work</Roll>
+            </a>
+            <a href="#pricing" onClick={openPricing}>
+              <Roll>Pricing</Roll>
             </a>
             <a href="#" onClick={go(".hs-contact")}>
               <Roll>Contact</Roll>
@@ -361,6 +389,7 @@ export default function HeimerStudios() {
       </section>
 
       {showcase && <Showcase title={showcase} onClose={closeShowcase} />}
+      {pricingOpen && <PricingPage email={EMAIL} onClose={closePricing} />}
       {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
       {/* 4 — featured work: everything in one grid */}
