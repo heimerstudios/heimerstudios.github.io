@@ -300,22 +300,34 @@ function Onboarding({ token, onFinished, onClose }: { token: string; onFinished:
   return <Hub name={name} links={links} mailed={mailed} onClose={onClose} />
 }
 
+type TermsTab = "key" | "agreement" | "payment"
+
 function Terms({ token, name, onDone }: { token: string; name: string; onDone: () => void }) {
-  const [tab, setTab] = React.useState<"agreement" | "payment">("agreement")
+  const [tab, setTab] = React.useState<TermsTab>("key")
   const [sig, setSig] = React.useState("")
-  const [agree, setAgree] = React.useState(false)
+  const [okAgr, setOkAgr] = React.useState(false)
+  const [okPay, setOkPay] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [err, setErr] = React.useState("")
-  const doc = tab === "agreement" ? AGREEMENT : PAYMENT
+  const [prog, setProg] = React.useState(0)
   const readerRef = React.useRef<HTMLDivElement | null>(null)
+
+  const measure = React.useCallback(() => {
+    const el = readerRef.current
+    if (!el) return
+    const max = el.scrollHeight - el.clientHeight
+    setProg(max > 4 ? Math.min(1, el.scrollTop / max) : 1)
+  }, [])
   React.useEffect(() => {
     readerRef.current?.scrollTo({ top: 0 })
-  }, [tab])
+    measure()
+  }, [tab, measure])
 
   const sigOk = sig.trim().length >= 2
+  const ready = okAgr && okPay && sigOk
   const submit = async () => {
     setErr("")
-    if (!agree || !sigOk) return
+    if (!ready) return
     setBusy(true)
     const r = await acceptTerms(token, sig.trim())
     setBusy(false)
@@ -323,51 +335,92 @@ function Terms({ token, name, onDone }: { token: string; name: string; onDone: (
     else setErr(r.error)
   }
 
+  const tabs: { id: TermsTab; label: string; ok?: boolean }[] = [
+    { id: "key", label: "Key points" },
+    { id: "agreement", label: "Onboarding Agreement", ok: okAgr },
+    { id: "payment", label: "Payment Policy", ok: okPay },
+  ]
+
   return (
-    <div>
+    <div className="hs-hire-terms">
       <Steps at={1} />
       <h3 className="hs-hire-h">Welcome to Heimer Studios, {name}!</h3>
-      <p className="hs-hire-lead">Read the agreement and the payment policy, then accept both to unlock the next step.</p>
-
-      <ul className="hs-hire-hl">
-        {HIGHLIGHTS.map((h) => (
-          <li key={h.title}>
-            <b>{h.title}</b>
-            <span>{h.text}</span>
-          </li>
-        ))}
-      </ul>
+      <p className="hs-hire-lead">Read both documents, tick the box for each to accept, then sign with your name.</p>
 
       <div className="hs-hire-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "agreement"} className={tab === "agreement" ? "hs-on" : ""} onClick={() => setTab("agreement")}>
-          Onboarding Agreement
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "payment"} className={tab === "payment" ? "hs-on" : ""} onClick={() => setTab("payment")}>
-          Payment Policy
-        </button>
-      </div>
-      <div className="hs-hire-reader" ref={readerRef} tabIndex={0} aria-label={doc.title}>
-        <Reader doc={doc} />
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "hs-on" : ""} onClick={() => setTab(t.id)}>
+            {t.label}
+            {t.ok ? " ✓" : ""}
+          </button>
+        ))}
       </div>
 
-      <Field id="hh-sig" label="Type your full name as your e-signature">
-        <input id="hh-sig" autoComplete="name" value={sig} onChange={(e) => setSig(e.target.value)} maxLength={80} placeholder={name} />
-      </Field>
+      <div className="hs-hire-readerwrap">
+        <div className="hs-hire-prog" aria-hidden="true">
+          <i style={{ width: Math.round(prog * 100) + "%" }} />
+        </div>
+        <div className="hs-hire-reader" ref={readerRef} onScroll={measure} tabIndex={0} aria-label={tab === "key" ? "Key points" : tab === "agreement" ? AGREEMENT.title : PAYMENT.title}>
+          {tab === "key" ? (
+            <div className="hs-hire-doc">
+              <h4>Key points</h4>
+              <p className="hs-hire-docsub">The short version. The full documents are in the next two tabs, and you accept each one below.</p>
+              <ul className="hs-hire-keys">
+                {HIGHLIGHTS.map((h) => (
+                  <li key={h.title}>
+                    <b>{h.title}</b>
+                    <span>{h.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="hs-hire-ghost" onClick={() => setTab("agreement")}>
+                Read the Agreement →
+              </button>
+            </div>
+          ) : (
+            <Reader doc={tab === "agreement" ? AGREEMENT : PAYMENT} />
+          )}
+        </div>
+      </div>
 
-      <label className="hs-hire-check">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>I confirm I am 18 or older, have read the Heimer Studios Onboarding Agreement &amp; Freelancer Payment Policy, and legally accept both.</span>
-      </label>
+      <div className="hs-hire-accept">
+        <div className="hs-hire-checks">
+          <label className="hs-hire-check">
+            <input type="checkbox" checked={okAgr} onChange={(e) => setOkAgr(e.target.checked)} />
+            <span>
+              I am 18 or older, and I have read and accept the{" "}
+              <button type="button" className="hs-hire-link" onClick={() => setTab("agreement")}>
+                Freelancer Onboarding Agreement &amp; Studio Guidelines
+              </button>
+              .
+            </span>
+          </label>
+          <label className="hs-hire-check">
+            <input type="checkbox" checked={okPay} onChange={(e) => setOkPay(e.target.checked)} />
+            <span>
+              I have read and accept the{" "}
+              <button type="button" className="hs-hire-link" onClick={() => setTab("payment")}>
+                Freelancer Payment Policy
+              </button>
+              .
+            </span>
+          </label>
+        </div>
+        <div className="hs-hire-sign">
+          <Field id="hh-sig" label="Type your full name as your e-signature">
+            <input id="hh-sig" autoComplete="name" value={sig} onChange={(e) => setSig(e.target.value)} maxLength={80} placeholder={name} />
+          </Field>
+          <button type="button" className="hs-hire-primary" disabled={!ready || busy} onClick={submit}>
+            {busy ? "Saving…" : "Accept & continue"}
+          </button>
+        </div>
+      </div>
       <p className="hs-hire-fine">Version {TERMS_VERSION}. Your acceptance is recorded with the date and time.</p>
-
       {err && (
         <p className="hs-hire-block" role="alert">
           {err}
         </p>
       )}
-      <button type="button" className="hs-hire-primary" disabled={!agree || !sigOk || busy} onClick={submit}>
-        {busy ? "Saving…" : "Accept & continue"}
-      </button>
     </div>
   )
 }
