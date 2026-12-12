@@ -1,10 +1,11 @@
 import * as React from "react"
 import { ScrambleText } from "./ScrambleText"
-import { GmailMark, InstagramMark, LinkedInMark, XMark } from "./BrandMarks"
+import { GmailMark, InstagramMark, LinkedInMark, PhoneMark, XMark } from "./BrandMarks"
 import { SOFTWARE } from "./SoftwareMarks"
 import { SERVICES, EMPTY_WORK_QUOTE } from "./services"
 import HireModal from "./HireFlow"
 import PricingPage from "./PricingPage"
+import { STUDIO_PHONE } from "./pricing-data"
 import { readTokenFromUrl } from "@/lib/hire-api"
 import "./heimer.css"
 
@@ -133,6 +134,24 @@ export default function HeimerStudios() {
   const closeHire = React.useCallback(() => setHireOpen(false), [])
   const finishHire = React.useCallback(() => setHireToken(""), [])
   // Pricing page: full-screen sheet, linkable as /#pricing (back button closes it)
+  // mobile menu (the desktop links are hidden below 860px)
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  React.useEffect(() => {
+    if (!menuOpen) return
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false)
+    const away = (e: Event) => {
+      if (!(e.target as Element | null)?.closest?.(".hs-nav")) setMenuOpen(false)
+    }
+    const resize = () => window.innerWidth > 860 && setMenuOpen(false)
+    window.addEventListener("keydown", key)
+    document.addEventListener("pointerdown", away)
+    window.addEventListener("resize", resize)
+    return () => {
+      window.removeEventListener("keydown", key)
+      document.removeEventListener("pointerdown", away)
+      window.removeEventListener("resize", resize)
+    }
+  }, [menuOpen])
   const [pricingOpen, setPricingOpen] = React.useState(false)
   const openPricing = React.useCallback((e?: React.MouseEvent) => {
     e?.preventDefault()
@@ -276,9 +295,31 @@ export default function HeimerStudios() {
               <Roll>Contact</Roll>
             </a>
           </div>
-          <button type="button" className={"hs-hire-btn" + (hireToken ? " hs-hire-pulse" : "")} onClick={() => setHireOpen(true)}>
-            <Roll>{hireToken ? "Complete Onboarding" : "Get Hired"}</Roll>
+          <button type="button" className="hs-menu-btn" aria-label="Menu" aria-expanded={menuOpen} aria-controls="hs-mobmenu" onClick={() => setMenuOpen((o) => !o)}>
+            <i />
+            <i />
+            <i />
           </button>
+          <button type="button" className={"hs-hire-btn" + (hireToken ? " hs-hire-pulse" : "")} onClick={() => { setMenuOpen(false); setHireOpen(true) }}>
+            <Roll>
+              {hireToken ? (
+                <>
+                  <span className="hs-hl">Complete Onboarding</span>
+                  <span className="hs-hs">Onboarding</span>
+                </>
+              ) : (
+                "Get Hired"
+              )}
+            </Roll>
+          </button>
+          {menuOpen && (
+            <div className="hs-mobmenu" id="hs-mobmenu">
+              <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-services")(e) }}>Services</a>
+              <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-feat")(e) }}>Featured Work</a>
+              <a href="#pricing" onClick={(e) => { setMenuOpen(false); openPricing(e) }}>Pricing</a>
+              <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-contact")(e) }}>Contact</a>
+            </div>
+          )}
         </nav>
       </div>
 
@@ -435,6 +476,18 @@ export default function HeimerStudios() {
               </a>
             </div>
           </div>
+          {STUDIO_PHONE && (
+            <div className="hs-person">
+              <a className="hs-avatar hs-avatar-social" href={"tel:" + STUDIO_PHONE.replace(/[^\d+]/g, "")} aria-label={"Call " + STUDIO_PHONE}>
+                <PhoneMark />
+              </a>
+              <h3>Phone</h3>
+              <p>Talk to us directly</p>
+              <div className="hs-plinks">
+                <a href={"tel:" + STUDIO_PHONE.replace(/[^\d+]/g, "")}>{STUDIO_PHONE}</a>
+              </div>
+            </div>
+          )}
           <div className="hs-person">
             <a className="hs-avatar hs-avatar-social" href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Heimer Studios on Instagram">
               <InstagramMark />
