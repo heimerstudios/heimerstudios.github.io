@@ -77,3 +77,15 @@ export const clearTokenFromUrl = () => {
   u.searchParams.delete("onboard_token")
   window.history.replaceState({}, "", u.pathname + (u.search ? u.search : "") + u.hash)
 }
+
+export type EnquiryInput = {
+  name: string
+  phone: string
+  email: string
+  message: string
+  items: { category: string; tier: string; price: string }[]
+  website?: string // honeypot
+}
+
+/** pricing-page enquiry: lands in contact.heimer.studios@gmail.com with the client's address as reply-to */
+export const sendEnquiry = (v: EnquiryInput) => call<{ sent: true }>({ action: "enquiry", ...v })
