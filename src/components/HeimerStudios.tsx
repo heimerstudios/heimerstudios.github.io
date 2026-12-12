@@ -5,6 +5,7 @@ import { SOFTWARE } from "./SoftwareMarks"
 import { SERVICES, EMPTY_WORK_QUOTE } from "./services"
 import HireModal from "./HireFlow"
 import PricingPage from "./PricingPage"
+import EnquiryModal from "./EnquiryModal"
 import { STUDIO_PHONE } from "./pricing-data"
 import { readTokenFromUrl } from "@/lib/hire-api"
 import "./heimer.css"
@@ -136,6 +137,13 @@ export default function HeimerStudios() {
   // Pricing page: full-screen sheet, linkable as /#pricing (back button closes it)
   // mobile menu (the desktop links are hidden below 860px)
   const [menuOpen, setMenuOpen] = React.useState(false)
+  // homepage Gmail card: opens the enquiry window (a plain mailto link does nothing on computers without a mail app)
+  const [enqOpen, setEnqOpen] = React.useState(false)
+  const closeEnq = React.useCallback(() => setEnqOpen(false), [])
+  const openEnq = React.useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    setEnqOpen(true)
+  }, [])
   React.useEffect(() => {
     if (!menuOpen) return
     const key = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false)
@@ -430,6 +438,7 @@ export default function HeimerStudios() {
       </section>
 
       {showcase && <Showcase title={showcase} onClose={closeShowcase} />}
+      {enqOpen && !pricingOpen && <EnquiryModal picked={[]} onRemove={() => {}} onClose={closeEnq} email={EMAIL} />}
       {pricingOpen && <PricingPage email={EMAIL} onClose={closePricing} />}
       {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
@@ -465,13 +474,13 @@ export default function HeimerStudios() {
         </header>
         <div className="hs-people">
           <div className="hs-person">
-            <a className="hs-avatar hs-avatar-social" href={"mailto:" + EMAIL} aria-label={"Email " + EMAIL}>
+            <a className="hs-avatar hs-avatar-social" href={"mailto:" + EMAIL} onClick={openEnq} aria-label={"Email " + EMAIL}>
               <GmailMark />
             </a>
             <h3>Gmail</h3>
             <p>Projects, quotes &amp; questions</p>
             <div className="hs-plinks">
-              <a className="hs-mailto" href={"mailto:" + EMAIL}>
+              <a className="hs-mailto" href={"mailto:" + EMAIL} onClick={openEnq}>
                 {EMAIL}
               </a>
             </div>
