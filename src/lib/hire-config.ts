@@ -10,6 +10,6 @@
  */
 export const HIRE_API_URL = "https://script.google.com/macros/s/AKfycby29wqocnC6ByNq2laKnbkVuw2QLvaFsZ2DQshJJmdBsXb443KS-HxZdib2pd_q0OzA/exec";
 
-export const TERMS_VERSION = "1.0"
+export const TERMS_VERSION = "1.1"
 
 export const ROLES = ["Video Editor", "3D Artist", "VFX Artist", "Motion Designer", "Graphic Designer", "Other"] as const
