@@ -183,6 +183,42 @@ export const SERVICE_WORKS: Record<string, Media[]> = {
       "src": "/__l5e/assets-v1/4998c4a3-56a4-4026-82f1-de82b86a6e02/graphic-edit-11up7d.webp",
       "aspect": "landscape",
       "drive": "https://drive.google.com/file/d/11up7dbSJjpuKkwZCe95bT51koGGSruaB/view?usp=drivesdk"
+    },
+    {
+      "type": "image",
+      "title": "First Light",
+      "src": "/work/graphic/firstlight.png",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "Jokki Haveli",
+      "src": "/work/graphic/jokkihaveli.png",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "MrBeast Thumbnail",
+      "src": "/work/graphic/mrbeast1.png",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "Prime Banner",
+      "src": "/work/graphic/prime-banner.png",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "PUBG Poster",
+      "src": "/work/graphic/pubg-poster.png",
+      "aspect": "portrait"
+    },
+    {
+      "type": "image",
+      "title": "X Suit",
+      "src": "/work/graphic/xsuit.png",
+      "aspect": "landscape"
     }
   ],
   "Video Editing": [
