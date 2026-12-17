@@ -6,6 +6,7 @@ import { SERVICES, EMPTY_WORK_QUOTE } from "./services"
 import HireModal from "./HireFlow"
 import PricingPage from "./PricingPage"
 import EnquiryModal from "./EnquiryModal"
+import ClientAgreement from "./ClientAgreement"
 import { STUDIO_PHONE } from "./pricing-data"
 import { readTokenFromUrl } from "@/lib/hire-api"
 import "./heimer.css"
@@ -175,6 +176,22 @@ export default function HeimerStudios() {
   }, [])
   React.useEffect(() => {
     const sync = () => setPricingOpen(window.location.hash === "#pricing")
+    sync()
+    window.addEventListener("popstate", sync)
+    window.addEventListener("hashchange", sync)
+    return () => {
+      window.removeEventListener("popstate", sync)
+      window.removeEventListener("hashchange", sync)
+    }
+  }, [])
+  // Client Service Agreement: full-screen page behind the private link /#client-agreement (sent to clients, not in the menu)
+  const [agreementOpen, setAgreementOpen] = React.useState(false)
+  const closeAgreement = React.useCallback(() => {
+    setAgreementOpen(false)
+    if (window.location.hash === "#client-agreement") window.history.replaceState(null, "", window.location.pathname + window.location.search)
+  }, [])
+  React.useEffect(() => {
+    const sync = () => setAgreementOpen(window.location.hash === "#client-agreement")
     sync()
     window.addEventListener("popstate", sync)
     window.addEventListener("hashchange", sync)
@@ -440,6 +457,7 @@ export default function HeimerStudios() {
       {showcase && <Showcase title={showcase} onClose={closeShowcase} />}
       {enqOpen && !pricingOpen && <EnquiryModal picked={[]} onRemove={() => {}} onClose={closeEnq} email={EMAIL} />}
       {pricingOpen && <PricingPage email={EMAIL} onClose={closePricing} />}
+      {agreementOpen && <ClientAgreement onClose={closeAgreement} />}
       {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
       {/* 4 — featured work: everything in one grid */}
