@@ -1,8 +1,68 @@
-/** Works shown on the site. Videos and images come from the studio's Google Drive, copied to the site's CDN
- * (Drive files are private, so browsers cannot stream them directly). `drive` is the original file, linked from the viewer. */
+/** Portfolio media is served from public/work or the local CDN mirror.
+ * The viewer links to the original Drive file when available. */
 export type Media = { type: "image" | "video"; src: string; title: string; aspect: "landscape" | "portrait" | "square"; poster?: string; drive?: string }
 
 export const FEATURED: Media[] = [
+  {
+    "type": "video",
+    "title": "PS5 Animation",
+    "src": "/work/featured/ps5-animation.mp4",
+    "aspect": "landscape",
+    "poster": "/work/featured/ps5-animation-cover.webp"
+  },
+  {
+    "type": "video",
+    "title": "Showreel 01",
+    "src": "/work/featured/showreel.mp4",
+    "aspect": "portrait",
+    "poster": "/work/featured/showreel-cover.webp"
+  },
+  {
+    "type": "image",
+    "title": "Apex — Side View",
+    "src": "/work/featured/car-render.png",
+    "aspect": "landscape"
+  },
+  {
+    "type": "video",
+    "title": "Perfume Visualization",
+    "src": "/work/featured/product-visualization.mp4",
+    "aspect": "square",
+    "poster": "/work/featured/product-visualization-cover.webp"
+  },
+  {
+    "type": "video",
+    "title": "Red Bull Animation",
+    "src": "/work/featured/redbull.mp4",
+    "aspect": "portrait",
+    "poster": "/work/featured/redbull-cover.webp"
+  },
+  {
+    "type": "image",
+    "title": "Gaming Mouse",
+    "src": "/work/featured/gaming-mouse.webp",
+    "aspect": "landscape"
+  },
+  {
+    "type": "video",
+    "title": "Beverage Can Visualization",
+    "src": "/work/featured/product-visualization2.mp4",
+    "aspect": "square",
+    "poster": "/work/featured/product-visualization2-cover.webp"
+  },
+  {
+    "type": "video",
+    "title": "Showreel 02",
+    "src": "/work/featured/showreel2.mp4",
+    "aspect": "portrait",
+    "poster": "/work/featured/showreel2-cover.webp"
+  },
+  {
+    "type": "image",
+    "title": "Apex — Silhouette",
+    "src": "/work/featured/car-render02.webp",
+    "aspect": "landscape"
+  },
   {
     "type": "video",
     "title": "Mustang Animation",
@@ -120,6 +180,36 @@ export const FEATURED: Media[] = [
 export const SERVICE_WORKS: Record<string, Media[]> = {
   "3D Animation": [
     {
+      "type": "image",
+      "title": "Apex — Front View",
+      "src": "/work/3d-animation/car-render1.png",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "Blue Gaming Mouse",
+      "src": "/work/3d-animation/blue-gaming-mouse.webp",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "Apex — Rear Detail",
+      "src": "/work/3d-animation/car-render2.webp",
+      "aspect": "landscape"
+    },
+    {
+      "type": "image",
+      "title": "Red Bull — Red Can",
+      "src": "/work/3d-animation/red-bull-can.webp",
+      "aspect": "portrait"
+    },
+    {
+      "type": "image",
+      "title": "Red Bull — Yellow Can",
+      "src": "/work/3d-animation/red-bull-yellow-can.webp",
+      "aspect": "portrait"
+    },
+    {
       "type": "video",
       "title": "3D Animation",
       "src": "/__l5e/assets-v1/1ab28dbe-84c1-473d-a3b3-3c1abc01a3ce/3d-animation-1r_GO-.mp4",
@@ -177,6 +267,12 @@ export const SERVICE_WORKS: Record<string, Media[]> = {
   ],
   "Brand Identity": [],
   "Graphic Designing": [
+    {
+      "type": "image",
+      "title": "Gaming Jersey Design",
+      "src": "/work/graphic-design/gaming-jersey-design.webp",
+      "aspect": "landscape"
+    },
     {
       "type": "image",
       "title": "Graphic Edit",
