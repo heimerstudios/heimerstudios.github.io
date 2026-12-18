@@ -386,10 +386,10 @@ export default function HeimerStudios() {
           <div className="hs-hero-copy">
             <h1 className="hs-display" aria-label={BRAND}>
               <span className="hs-line">
-                <ScrambleText text="HEIMER" reveal={false} />
+                <ScrambleText text="HEIMER" duration={1400} reveal="intro" />
               </span>
               <span className="hs-line">
-                <ScrambleText text="STUDIOS" reveal={false} />
+                <ScrambleText text="STUDIOS" duration={1600} reveal="intro" />
               </span>
             </h1>
           </div>

@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -37,6 +38,36 @@ function click(selector: string) {
   expect(el, selector).toBeTruthy();
   act(() => el!.click());
 }
+
+it.each(["desktop", "mobile", "reduced motion"])("handles the opening title on %s", (mode) => {
+  vi.useFakeTimers();
+  const match = window.matchMedia;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    ...match(query),
+    matches:
+      (mode === "mobile" && query.includes("pointer: coarse")) ||
+      (mode === "reduced motion" && query.includes("prefers-reduced-motion: reduce")),
+  }));
+  act(() => root.render(<HeimerStudios key={mode} />));
+  const title = host.querySelector('h1[aria-label="HEIMER STUDIOS"]')!;
+  const active = () => title.querySelectorAll('[data-active="reveal"]');
+  const letters = (selector: string) =>
+    Array.from(title.querySelectorAll(selector), (el) => el.textContent).join("");
+  expect(letters(".scramble-original")).toBe("HEIMERSTUDIOS");
+  if (mode === "reduced motion") {
+    expect(active()).toHaveLength(0);
+    return;
+  }
+  expect(active()).toHaveLength(13);
+  act(() => vi.advanceTimersByTime(700));
+  expect(active().length).toBeGreaterThan(0);
+  expect(active().length).toBeLessThan(13);
+  act(() => vi.advanceTimersByTime(1000));
+  expect(active()).toHaveLength(0);
+  expect(letters(".scramble-glyph")).toBe("HEIMERSTUDIOS");
+  click(".hs-menu-btn");
+  expect(active()).toHaveLength(0);
+});
 
 it("uses the same tools for the scrolling strip and accessible list", () => {
   const tools = SOFTWARE.map((item) => item.name);

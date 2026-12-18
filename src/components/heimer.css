@@ -186,6 +186,14 @@ html:has(.hs-root) { background-color: #000; scrollbar-gutter: stable; }
 .hs-mail { transition: opacity 0.3s; }
 
 /* scramble effect from the portfolio, glow turned white */
+/* Start on the scrambled frame even before hydration. If JS fails, show the name after 1.6s. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-intro] .scramble-original { animation: hs-intro-hide 1.6s; }
+  [data-intro] .scramble-glyph { animation: hs-intro-show 1.6s; }
+}
+.hs-line .scramble-glyph { transform: scaleX(.9); }
+@keyframes hs-intro-hide { from, to { opacity: 0; } }
+@keyframes hs-intro-show { from, to { opacity: 1; } }
 .scramble-slot { position: relative; display: inline-block; transform: translate3d(var(--near-x, 0), var(--near-y, 0), 0) rotate(var(--near-r, 0deg)) scale(var(--near-sx, 1), var(--near-sy, 1)); transform-origin: center; }
 .scramble-slot[data-near] { will-change: transform; }
 .scramble-original { display: inline-block; opacity: 1; transform: translateY(0); transition: opacity 180ms ease-out, transform 220ms ease-out; }
@@ -393,7 +401,8 @@ html:has(.hs-root) { background-color: #000; scrollbar-gutter: stable; }
   .hs-hero-glow { opacity: .8; }
   .hs-root .hs-people .hs-person { opacity: 1; transform: none; transition: none; }
   .scramble-slot, .scramble-original { transform: none; }
-  .scramble-glyph { display: none; }
+  .hs-hero .scramble-slot[data-active] .scramble-original { transform: none; }
+  .hs-hero .scramble-glyph[data-tone] { text-shadow: var(--bloom); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .hs-hero h1 { font-size: min(24cqh, 18cqw); }
