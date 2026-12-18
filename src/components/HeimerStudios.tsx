@@ -39,7 +39,7 @@ import { FEATURED, SERVICE_WORKS, type Media } from "./works"
 import { assetUrl } from "@/lib/asset-url"
 
 function Thumb({ m }: { m: Media }) {
-  return m.type === "image" || m.poster ? <img src={assetUrl(m.poster ?? m.src)} alt="" loading="lazy" /> : <video src={assetUrl(m.src)} muted playsInline preload="metadata" />
+  return m.type === "image" || m.poster ? <img src={assetUrl(m.poster ?? m.src)} alt="" loading="lazy" decoding="async" /> : <video src={assetUrl(m.src)} muted playsInline preload="metadata" />
 }
 
 /** Full-size viewer. The page behind stays visible but strongly blurred. */
@@ -231,65 +231,91 @@ export default function HeimerStudios() {
     return () => window.clearInterval(t)
   }, [])
 
-  // scroll choreography: one rAF per scroll, writing straight to the DOM
+  // Keep mobile scrolling native. On larger screens read layout once, before any style writes.
   React.useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const $ = (s: string) => root.querySelector<HTMLElement>(s)
-    const $$ = (s: string) => Array.from(root.querySelectorAll<HTMLElement>(s))
-    const nav = $(".hs-nav"),
-      hero = $(".hs-hero"),
-      hands = $$(".hs-hand"),
-      manifesto = $(".hs-manifesto"),
-      wordEls = $$(".hs-word"),
-      contact = $(".hs-contact"),
-      cta = $(".hs-cta"),
-      ctaImg = $(".hs-cta-img"),
-      ctaText = $(".hs-cta-text")
+    const simple = window.matchMedia("(max-width: 860px), (max-height: 560px), (pointer: coarse), (prefers-reduced-motion: reduce)")
+    const nav = root.querySelector<HTMLElement>(".hs-nav")
+    const hero = root.querySelector<HTMLElement>(".hs-hero")
+    if (!hero) return
+    const hands = root.querySelectorAll<HTMLElement>(".hs-hand")
+    const manifesto = root.querySelector<HTMLElement>(".hs-manifesto")
+    const words = root.querySelectorAll<HTMLElement>(".hs-word")
+    const contact = root.querySelector<HTMLElement>(".hs-contact")
+    const wrap = root.querySelector<HTMLElement>(".hs-ctawrap")
+    const cta = root.querySelector<HTMLElement>(".hs-cta")
+    const image = root.querySelector<HTMLElement>(".hs-cta-img")
+    const text = root.querySelector<HTMLElement>(".hs-cta-text")
     let raf = 0
+    let lastHero = -1, lastWords = -1, lastClose = -1
+    let heroHeight = hero.offsetHeight
     const tick = () => {
       raf = 0
+      const y = window.scrollY
+      const pill = y > heroHeight * 0.72
+      if (simple.matches) {
+        nav?.classList.toggle("hs-pill", pill)
+        return
+      }
       const vh = window.innerHeight
-      const rootTop = root.getBoundingClientRect().top
-      if (nav && hero) {
-        const pill = -rootTop > hero.offsetHeight * 0.72
-        nav.classList.toggle("hs-pill", pill)
-        nav.style.marginTop = pill ? "0px" : Math.min(0, rootTop) + "px"
+      const stage = manifesto?.getBoundingClientRect()
+      const contactTop = contact?.getBoundingClientRect().top
+      // Measure the unscaled wrapper so that the transform never feeds into its own progress.
+      const closingTop = wrap?.getBoundingClientRect().top
+      nav?.classList.toggle("hs-pill", pill)
+      const s = clamp(y / Math.max(1, heroHeight))
+      if (s !== lastHero) {
+        lastHero = s
+        hands.forEach((hand, i) => { hand.style.translate = (i ? 1 : -1) * 40 * s + "px " + (i ? 1 : -1) * 60 * s + "px" })
       }
-      if (hero && !reduced) {
-        const s = clamp(-rootTop / hero.offsetHeight)
-        hands.forEach((h, i) => (h.style.translate = (i ? 1 : -1) * 40 * s + "px " + (i ? 1 : -1) * 60 * s + "px"))
+      if (stage) {
+        const progress = clamp((vh * 0.25 - stage.top) / Math.max(1, stage.height - vh * 0.6))
+        if (progress !== lastWords) {
+          lastWords = progress
+          words.forEach((word, i) => { word.style.opacity = String(0.26 + 0.74 * wordLevel(i, words.length, progress)) })
+        }
       }
-      if (manifesto) {
-        const r = manifesto.getBoundingClientRect()
-        const rev = reduced ? 1 : clamp((vh * 0.25 - r.top) / (r.height - vh * 0.6))
-        wordEls.forEach((w, i) => (w.style.opacity = String(0.26 + 0.74 * wordLevel(i, wordEls.length, rev))))
-      }
-      if (contact) {
-        const r = contact.getBoundingClientRect()
-        const p = reduced ? 1 : clamp((vh - r.top) / (vh * 0.9))
-        contact.classList.toggle("hs-in", p > 0.35)
-      }
-      if (cta && ctaImg && ctaText) {
-        const r = cta.getBoundingClientRect()
-        const p = reduced ? 1 : easeOut(clamp((vh - r.top) / (vh * 0.85)))
-        cta.style.transform = "scale(" + mix(0.9, 1, p) + ")"
-        cta.style.borderRadius = mix(24, 0, p) + "px"
-        ctaImg.style.transform = "scale(" + mix(1.18, 1, p) + ")"
-        ctaText.style.filter = "blur(" + mix(14, 0, seg(p, 0.35, 1)) + "px)"
-        ctaText.style.opacity = String(mix(0, 1, seg(p, 0.3, 0.9)))
-      }
+      if (contactTop !== undefined) contact?.classList.toggle("hs-in", contactTop < vh * 0.755)
+      if (closingTop === undefined || !cta || !image || !text) return
+      const p = easeOut(clamp((vh - closingTop) / (vh * 0.85)))
+      if (p === lastClose) return
+      lastClose = p
+      cta.style.transform = "scale(" + mix(0.9, 1, p) + ")"
+      cta.style.borderRadius = mix(24, 0, p) + "px"
+      image.style.transform = "scale(" + mix(1.18, 1, p) + ")"
+      text.style.filter = "blur(" + mix(14, 0, seg(p, 0.35, 1)) + "px)"
+      text.style.opacity = String(seg(p, 0.3, 0.9))
     }
-    const on = () => {
+    const schedule = () => {
       if (!raf) raf = requestAnimationFrame(tick)
     }
-    tick()
-    window.addEventListener("scroll", on, { passive: true })
-    window.addEventListener("resize", on)
+    const resize = () => {
+      heroHeight = hero.offsetHeight
+      schedule()
+    }
+    const refresh = () => {
+      lastHero = lastWords = lastClose = -1
+      if (simple.matches) {
+        hands.forEach(hand => hand.style.removeProperty("translate"))
+        words.forEach(word => word.style.removeProperty("opacity"))
+        contact?.classList.add("hs-in")
+        cta?.style.removeProperty("transform")
+        cta?.style.removeProperty("border-radius")
+        image?.style.removeProperty("transform")
+        text?.style.removeProperty("filter")
+        text?.style.removeProperty("opacity")
+      }
+      schedule()
+    }
+    refresh()
+    simple.addEventListener("change", refresh)
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", resize)
     return () => {
-      window.removeEventListener("scroll", on)
-      window.removeEventListener("resize", on)
+      simple.removeEventListener("change", refresh)
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", resize)
       cancelAnimationFrame(raf)
     }
   }, [])
@@ -303,7 +329,7 @@ export default function HeimerStudios() {
     <div ref={rootRef} className="hs-root">
       <div className="hs-navwrap">
         <nav className="hs-nav" aria-label="Main">
-          <a className="hs-logo" href="#" onClick={go(".hs-hero")}>
+          <a className="hs-logo" href="#" onClick={(e) => { setMenuOpen(false); go(".hs-hero")(e) }}>
             {BRAND}
           </a>
           <div className="hs-links">
@@ -349,10 +375,10 @@ export default function HeimerStudios() {
       </div>
 
       {/* 1 — hero (gray) */}
-      <section className="hs-hero" style={{ height: "100svh" }}>
+      <section className="hs-hero">
         <div className="hs-hero-card">
           <div className="hs-hero-art">
-            <img className="hs-hero-plate" src={tpl("hero")} alt="" width={1536} height={1024} />
+            <img className="hs-hero-plate" fetchPriority="high" src={tpl("hero")} alt="" width={1536} height={1024} />
             <span className="hs-hero-glow" />
             <img className="hs-hand hs-hand-top" src={tpl("hand-top")} alt="" width={500} height={400} />
             <img className="hs-hand hs-hand-bottom" src={tpl("hand-bottom")} alt="" width={516} height={444} />
@@ -360,15 +386,15 @@ export default function HeimerStudios() {
           <div className="hs-hero-copy">
             <h1 className="hs-display" aria-label={BRAND}>
               <span className="hs-line">
-                <ScrambleText text="HEIMER" duration={1400} />
+                <ScrambleText text="HEIMER" reveal={false} />
               </span>
               <span className="hs-line">
-                <ScrambleText text="STUDIOS" duration={1600} />
+                <ScrambleText text="STUDIOS" reveal={false} />
               </span>
             </h1>
           </div>
           <div className="hs-hero-foot">
-            <span>{clock || " "}</span>
+            <span className="hs-clock">{clock || " "}</span>
             <span className="hs-explore" aria-hidden="true">
               <span>Scroll to Explore</span>
               <span>Scroll to Explore</span>

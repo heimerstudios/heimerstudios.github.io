@@ -24,7 +24,7 @@ function clearProximitySlot(slot: HTMLElement) {
 
 /** Fixed-width letters reveal smoothly, then react individually to a nearby fine pointer. */
 /** `radius` (px) sets how far from the cursor letters react; by default it follows the text height (110-200px). */
-export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, trigger = 0, radius: radiusProp }: { text: string; duration?: number; scrambleOnHover?: boolean; trigger?: number; radius?: number }) {
+export function ScrambleText({ text, duration = 1100, reveal = true, scrambleOnHover = true, trigger = 0, radius: radiusProp }: { text: string; duration?: number; reveal?: boolean; scrambleOnHover?: boolean; trigger?: number; radius?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   const proximityFrame = useRef(0);
@@ -60,18 +60,20 @@ export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, tr
   const run = useCallback(() => {
     observer.current?.disconnect();
     stopProximity();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 860px)").matches) {
       reset();
       return;
     }
     // Let an active reveal finish instead of snapping back to random letters on re-entry.
     if (frame.current || !ref.current) return;
     const slots = [...ref.current.querySelectorAll<HTMLElement>(".scramble-slot")];
+    const threshold = Number.parseFloat(getComputedStyle(ref.current).fontSize) * 0.34;
+    const widths = slots.map(slot => slot.getBoundingClientRect().width);
     const letters = slots.flatMap((slot, i) => {
       const original = slot.dataset["original"] ?? "";
       const glyph = slot.querySelector<HTMLElement>(".scramble-glyph");
       if (!glyph || original.trim() === "") return [];
-      const narrow = slot.getBoundingClientRect().width / Number.parseFloat(getComputedStyle(slot).fontSize) < 0.34;
+      const narrow = (widths[i] ?? 0) < threshold;
       glyph.dataset["tone"] = String((i + cycle.current) % 4);
       slot.dataset["active"] = "reveal";
       return [{ slot, glyph, original, pool: narrow ? NARROW_GLYPHS : GLYPHS, locked: false, lockAt: 0.16 + (i / Math.max(1, slots.length - 1)) * 0.60 }];
@@ -119,11 +121,15 @@ export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, tr
     const flip = now - lastProximityFlip.current > 52;
     if (flip) lastProximityFlip.current = now;
     let anyNear = false;
-    root.querySelectorAll<HTMLElement>(".scramble-slot").forEach((slot, i) => {
+    const threshold = Number.parseFloat(getComputedStyle(root).fontSize) * 0.34;
+    const slots = Array.from(root.querySelectorAll<HTMLElement>(".scramble-slot"));
+    const bounds = slots.map(slot => slot.getBoundingClientRect());
+    slots.forEach((slot, i) => {
       const original = slot.dataset["original"] ?? "";
       const glyph = slot.querySelector<HTMLElement>(".scramble-glyph");
       if (!glyph || original.trim() === "") return;
-      const box = slot.getBoundingClientRect();
+      const box = bounds[i];
+      if (!box) return;
       const oldX = Number(slot.dataset["nearX"] ?? 0);
       const oldY = Number(slot.dataset["nearY"] ?? 0);
       const cx = box.left + box.width / 2 - oldX;
@@ -153,7 +159,7 @@ export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, tr
       slot.style.setProperty("--near-sy", (1 + eased * (-0.08 + wave * 0.06)).toFixed(3));
       glyph.dataset["tone"] = String((i + Math.floor(now / 180)) % 4);
       if (influence > 0.58 && flip) {
-        const narrow = box.width / Number.parseFloat(getComputedStyle(slot).fontSize) < 0.34;
+        const narrow = box.width < threshold;
         const pool = narrow ? NARROW_GLYPHS : GLYPHS;
         glyph.textContent = pool[Math.floor(Math.random() * pool.length)] ?? original;
       } else if (influence <= 0.58) {
@@ -166,14 +172,21 @@ export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, tr
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) run();
-    });
-    observer.current = io;
-    io.observe(el);
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const finePointer = matchMedia("(pointer: fine)");
-    const onMotionChange = () => { if (motion.matches) reset(); };
+    const motion = matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 860px)");
+    const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+    if (reveal && !motion.matches && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver(([entry]) => {
+        if (entry?.isIntersecting) run();
+      });
+      observer.current = io;
+      io.observe(el);
+    }
+    const onMotionChange = () => {
+      if (motion.matches) {
+        observer.current?.disconnect();
+        reset();
+      }
+    };
     const onVisibility = () => { if (document.hidden) reset(); };
     const onPointerMove = (event: PointerEvent) => {
       if (!finePointer.matches || motion.matches || !scrambleOnHover) return;
@@ -182,11 +195,12 @@ export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, tr
     };
     motion.addEventListener("change", onMotionChange);
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    if (scrambleOnHover && finePointer.matches) window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerleave", stopProximity);
     window.addEventListener("blur", reset);
     return () => {
-      io.disconnect();
+      observer.current?.disconnect();
+      observer.current = null;
       reset();
       motion.removeEventListener("change", onMotionChange);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -194,7 +208,7 @@ export function ScrambleText({ text, duration = 1100, scrambleOnHover = true, tr
       window.removeEventListener("pointerleave", stopProximity);
       window.removeEventListener("blur", reset);
     };
-  }, [text, run, reset, proximityTick, scrambleOnHover, stopProximity]);
+  }, [text, reveal, run, reset, proximityTick, scrambleOnHover, stopProximity]);
 
   useEffect(() => {
     if (trigger > 0) {

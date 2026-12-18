@@ -90,11 +90,13 @@
 @media (max-width: 1000px) {
   .hs-pr-grid { grid-template-columns: 1fr; max-width: 640px; }
 }
-@media (max-width: 700px) {
+@media (max-width: 1080px) {
   .hs-pr-bar { gap: 10px; padding-bottom: 14px; }
   .hs-pr-brand { font-size: 22px; }
   .hs-pr-close { margin-left: auto; }
   .hs-pr-chips { order: 3; flex-basis: 100%; margin-left: 0; }
+}
+@media (max-width: 700px) {
   .hs-pr-sechead { grid-template-columns: 1fr; row-gap: 6px; }
   .hs-pr-no { font-size: 56px; }
   .hs-pr-notes li { grid-template-columns: 40px 1fr; }
@@ -146,3 +148,17 @@
 @media (hover: none) { .hs-pr-card:active { transform: scale(0.99); } }
 
 @media (max-width: 520px) { .hs-pr-contact .hs-people { --cols: 1; } }
+
+@media (max-width: 860px), (max-height: 560px) {
+  .hs-pr-ebox { max-height: calc(100dvh - 32px); }
+  .hs-pr-reveal { opacity: 1; transform: none; transition: none; }
+  .hs-pr-eback { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0,0,0,.9); }
+  .hs-pr-tray { width: max-content; gap: 6px; }
+  .hs-root .hs-pr-traybtn, .hs-root .hs-pr-trayclear, .hs-root .hs-pr-chips button { min-height: 44px; }
+  .hs-pr-foot { padding-bottom: 110px; }
+}
+@media (max-width: 360px) {
+  .hs-pr-tray { padding-inline: 12px 6px; font-size: 12px; }
+  .hs-root .hs-pr-traybtn { padding-inline: 10px; font-size: 12px; }
+  .hs-root .hs-pr-trayclear { padding-inline: 4px; font-size: 12px; }
+}

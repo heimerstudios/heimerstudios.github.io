@@ -14,7 +14,7 @@
 .hs-ca-brand { font-size: 26px; }
 
 .hs-ca-hero { padding: clamp(28px, 7vh, 80px) 20px 10px; }
-.hs-ca-hero h1 { font-size: clamp(40px, 8.4vw, 132px); line-height: 0.92; }
+.hs-ca-hero h1 { font-size: clamp(34px, 8.4vw, 132px); line-height: 1; text-wrap: balance; }
 .hs-ca-hero p { max-width: 640px; margin-left: auto; margin-right: auto; }
 
 .hs-ca-main { width: min(1040px, 100%); margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 90px; }
@@ -93,6 +93,10 @@
 @media (max-width: 640px) {
   .hs-ca-types, .hs-ca-next { grid-template-columns: 1fr; }
   .hs-ca-brand { font-size: 22px; }
+  .hs-ca-bar { gap: 10px; }
+  .hs-ca-type h3 { padding-right: 0; overflow-wrap: anywhere; }
+  .hs-ca-type .hs-ca-pick { position: static; align-self: flex-start; width: fit-content; }
+  .hs-ca-group { min-inline-size: 0; }
   .hs-ca-sechead { grid-template-columns: 1fr; row-gap: 6px; }
   .hs-ca-no { font-size: 56px; }
 }
