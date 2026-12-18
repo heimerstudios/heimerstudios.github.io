@@ -5,17 +5,17 @@ const NARROW_GLYPHS = "IL1!|/:;.";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const SIMPLE_VIEW = "(pointer: coarse), (max-width: 860px), (max-height: 560px)";
 
-// Keep the intro within the wordmark’s fixed letter widths and tight line spacing.
-function introPool(ch: string) {
+// Keep each reveal glyph inside the original letter’s slot in Big Shoulders Display.
+function revealPool(ch: string) {
   if (ch === "I") return "I1!:.";
-  if (ch === "E" || ch === "T") return "EFLJTZ7";
-  if (ch === "M") return "AKMNWXY4#%&";
+  if ("EFLT".includes(ch)) return "EFLJTZ7";
+  if (ch === "M" || ch === "W") return "AKMNWXY4#%&";
   return "BCDEFGHJOPRSTUZ02356789+?";
 }
 
 // Keep prerender and hydration identical until the first random flip.
 function initialGlyph(ch: string, index: number) {
-  const pool = introPool(ch);
+  const pool = revealPool(ch);
   return pool[(ch.charCodeAt(0) + index * 7) % pool.length];
 }
 
@@ -40,9 +40,11 @@ function clearProximitySlot(slot: HTMLElement) {
 
 /** Fixed-width letters reveal smoothly, then react individually to a nearby fine pointer. */
 /** `radius` (px) sets how far from the cursor letters react; by default it follows the text height (110-200px). */
-export function ScrambleText({ text, duration = 1100, reveal = "visible", scrambleOnHover = true, trigger = 0, radius: radiusProp }: { text: string; duration?: number; reveal?: "intro" | "visible"; scrambleOnHover?: boolean; trigger?: number; radius?: number }) {
+export function ScrambleText({ text, duration = 1100, reveal = "visible", scrambleOnHover = true, trigger = 0, radius: radiusProp }: { text: string; duration?: number; reveal?: "intro" | "visible" | "scroll"; scrambleOnHover?: boolean; trigger?: number; radius?: number }) {
   const intro = reveal === "intro";
-  const skipReveal = intro ? REDUCED_MOTION : `${REDUCED_MOTION}, ${SIMPLE_VIEW}`;
+  const onScroll = reveal === "scroll";
+  const fixedSlots = intro || onScroll;
+  const skipReveal = fixedSlots ? REDUCED_MOTION : `${REDUCED_MOTION}, ${SIMPLE_VIEW}`;
   const ref = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   const proximityFrame = useRef(0);
@@ -76,7 +78,7 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
   }, [stopProximity]);
 
   const run = useCallback(() => {
-    observer.current?.disconnect();
+    if (!onScroll) observer.current?.disconnect();
     stopProximity();
     if (matchMedia(skipReveal).matches) {
       reset();
@@ -85,13 +87,13 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
     // Let an active reveal finish instead of snapping back to random letters on re-entry.
     if (frame.current || !ref.current) return;
     const slots = [...ref.current.querySelectorAll<HTMLElement>(".scramble-slot")];
-    const threshold = intro ? 0 : Number.parseFloat(getComputedStyle(ref.current).fontSize) * 0.34;
-    const widths = intro ? [] : slots.map(slot => slot.getBoundingClientRect().width);
+    const threshold = fixedSlots ? 0 : Number.parseFloat(getComputedStyle(ref.current).fontSize) * 0.34;
+    const widths = fixedSlots ? [] : slots.map(slot => slot.getBoundingClientRect().width);
     const letters = slots.flatMap((slot, i) => {
       const original = slot.dataset["original"] ?? "";
       const glyph = slot.querySelector<HTMLElement>(".scramble-glyph");
       if (!glyph || original.trim() === "") return [];
-      const pool = intro ? introPool(original) : (widths[i] ?? 0) < threshold ? NARROW_GLYPHS : GLYPHS;
+      const pool = fixedSlots ? revealPool(original) : (widths[i] ?? 0) < threshold ? NARROW_GLYPHS : GLYPHS;
       glyph.dataset["tone"] = String((i + cycle.current) % 4);
       slot.dataset["active"] = "reveal";
       return [{ slot, glyph, original, pool, locked: false, lockAt: 0.16 + (i / Math.max(1, slots.length - 1)) * 0.60 }];
@@ -119,7 +121,7 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
       else reset();
     };
     frame.current = requestAnimationFrame(step);
-  }, [duration, intro, reset, skipReveal, stopProximity]);
+  }, [duration, fixedSlots, onScroll, reset, skipReveal, stopProximity]);
 
   const proximityTick = useCallback((now: number) => {
     proximityFrame.current = 0;
@@ -196,16 +198,26 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
     if (intro) {
       run();
       el.removeAttribute("data-intro");
-    } else if (!motion.matches && "IntersectionObserver" in window) {
-      const io = new IntersectionObserver(([entry]) => {
-        if (entry?.isIntersecting) run();
-      });
+    } else if ((onScroll || !motion.matches) && "IntersectionObserver" in window) {
+      // Only re-arm after a full exit, so a small scroll at the edge cannot restart the effect.
+      let played = false;
+      const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) {
+            played = false;
+            if (onScroll && frame.current) reset();
+          } else if (!played && !motion.matches && (!onScroll || entry.intersectionRatio >= 0.5)) {
+            played = true;
+            run();
+          }
+        }
+      }, { threshold: onScroll ? [0, 0.5] : 0 });
       observer.current = io;
       io.observe(el);
     }
     const onMotionChange = () => {
       if (motion.matches) {
-        observer.current?.disconnect();
+        if (!onScroll) observer.current?.disconnect();
         reset();
       }
     };
@@ -232,7 +244,7 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
       window.removeEventListener("pointerleave", stopProximity);
       window.removeEventListener("blur", reset);
     };
-  }, [text, intro, skipReveal, run, reset, proximityTick, scrambleOnHover, stopProximity]);
+  }, [text, intro, onScroll, skipReveal, run, reset, proximityTick, scrambleOnHover, stopProximity]);
 
   useEffect(() => {
     if (trigger > 0) {

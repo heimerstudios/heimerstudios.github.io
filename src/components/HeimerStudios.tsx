@@ -231,16 +231,18 @@ export default function HeimerStudios() {
     return () => window.clearInterval(t)
   }, [])
 
-  // Keep mobile scrolling native. On larger screens read layout once, before any style writes.
+  // Use one passive scroll listener for the word reveal and the desktop-only transforms.
   React.useEffect(() => {
     const root = rootRef.current
     if (!root) return
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
     const simple = window.matchMedia("(max-width: 860px), (max-height: 560px), (pointer: coarse), (prefers-reduced-motion: reduce)")
     const nav = root.querySelector<HTMLElement>(".hs-nav")
     const hero = root.querySelector<HTMLElement>(".hs-hero")
     if (!hero) return
     const hands = root.querySelectorAll<HTMLElement>(".hs-hand")
     const manifesto = root.querySelector<HTMLElement>(".hs-manifesto")
+    const stage = root.querySelector<HTMLElement>(".hs-mstage")
     const words = root.querySelectorAll<HTMLElement>(".hs-word")
     const contact = root.querySelector<HTMLElement>(".hs-contact")
     const wrap = root.querySelector<HTMLElement>(".hs-ctawrap")
@@ -249,32 +251,35 @@ export default function HeimerStudios() {
     const text = root.querySelector<HTMLElement>(".hs-cta-text")
     let raf = 0
     let lastHero = -1, lastWords = -1, lastClose = -1
-    let heroHeight = hero.offsetHeight
+    let heroHeight = 0, stageHeight = 0
     const tick = () => {
       raf = 0
       const y = window.scrollY
       const pill = y > heroHeight * 0.72
-      if (simple.matches) {
-        nav?.classList.toggle("hs-pill", pill)
-        return
-      }
       const vh = window.innerHeight
-      const stage = manifesto?.getBoundingClientRect()
-      const contactTop = contact?.getBoundingClientRect().top
+      const section = reduced.matches ? null : manifesto?.getBoundingClientRect()
+      const contactTop = simple.matches ? undefined : contact?.getBoundingClientRect().top
       // Measure the unscaled wrapper so that the transform never feeds into its own progress.
-      const closingTop = wrap?.getBoundingClientRect().top
+      const closingTop = simple.matches ? undefined : wrap?.getBoundingClientRect().top
       nav?.classList.toggle("hs-pill", pill)
+      if (section) {
+        // The sticky stage uses svh, so collapsing mobile browser bars do not move the reveal.
+        const progress = clamp((stageHeight * 0.25 - section.top) / Math.max(1, section.height - stageHeight * 0.6))
+        if (progress !== lastWords) {
+          words.forEach((word, i) => {
+            const level = wordLevel(i, words.length, progress)
+            if (lastWords < 0 || level !== wordLevel(i, words.length, lastWords)) {
+              word.style.opacity = String(0.26 + 0.74 * level)
+            }
+          })
+          lastWords = progress
+        }
+      }
+      if (simple.matches) return
       const s = clamp(y / Math.max(1, heroHeight))
       if (s !== lastHero) {
         lastHero = s
         hands.forEach((hand, i) => { hand.style.translate = (i ? 1 : -1) * 40 * s + "px " + (i ? 1 : -1) * 60 * s + "px" })
-      }
-      if (stage) {
-        const progress = clamp((vh * 0.25 - stage.top) / Math.max(1, stage.height - vh * 0.6))
-        if (progress !== lastWords) {
-          lastWords = progress
-          words.forEach((word, i) => { word.style.opacity = String(0.26 + 0.74 * wordLevel(i, words.length, progress)) })
-        }
       }
       if (contactTop !== undefined) contact?.classList.toggle("hs-in", contactTop < vh * 0.755)
       if (closingTop === undefined || !cta || !image || !text) return
@@ -292,13 +297,14 @@ export default function HeimerStudios() {
     }
     const resize = () => {
       heroHeight = hero.offsetHeight
+      stageHeight = stage?.offsetHeight || window.innerHeight
       schedule()
     }
     const refresh = () => {
       lastHero = lastWords = lastClose = -1
+      if (reduced.matches) words.forEach(word => word.style.removeProperty("opacity"))
       if (simple.matches) {
         hands.forEach(hand => hand.style.removeProperty("translate"))
-        words.forEach(word => word.style.removeProperty("opacity"))
         contact?.classList.add("hs-in")
         cta?.style.removeProperty("transform")
         cta?.style.removeProperty("border-radius")
@@ -306,13 +312,15 @@ export default function HeimerStudios() {
         text?.style.removeProperty("filter")
         text?.style.removeProperty("opacity")
       }
-      schedule()
+      resize()
     }
     refresh()
+    reduced.addEventListener("change", refresh)
     simple.addEventListener("change", refresh)
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", resize)
     return () => {
+      reduced.removeEventListener("change", refresh)
       simple.removeEventListener("change", refresh)
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", resize)
@@ -447,7 +455,7 @@ export default function HeimerStudios() {
       <section className="hs-services">
         <header className="hs-head">
           <h2 className="hs-display hs-h2">
-            <ScrambleText text="OUR SERVICES" duration={1400} />
+            <ScrambleText text="OUR SERVICES" duration={1400} reveal="scroll" />
           </h2>
           <p>Here&rsquo;s what we provide</p>
         </header>
@@ -490,7 +498,7 @@ export default function HeimerStudios() {
       <section className="hs-feat">
         <header className="hs-head">
           <h2 className="hs-display hs-h2">
-            <ScrambleText text="FEATURED WORK" duration={1400} />
+            <ScrambleText text="FEATURED WORK" duration={1400} reveal="scroll" />
           </h2>
           <p>A look at what we&rsquo;ve made</p>
         </header>

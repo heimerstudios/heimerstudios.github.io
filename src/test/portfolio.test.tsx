@@ -39,7 +39,7 @@ function click(selector: string) {
   act(() => el!.click());
 }
 
-it.each(["desktop", "mobile", "reduced motion"])("handles the opening title on %s", (mode) => {
+function setMotion(mode: string) {
   vi.useFakeTimers();
   const match = window.matchMedia;
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -48,6 +48,10 @@ it.each(["desktop", "mobile", "reduced motion"])("handles the opening title on %
       (mode === "mobile" && query.includes("pointer: coarse")) ||
       (mode === "reduced motion" && query.includes("prefers-reduced-motion: reduce")),
   }));
+}
+
+it.each(["desktop", "mobile", "reduced motion"])("handles the opening title on %s", (mode) => {
+  setMotion(mode);
   act(() => root.render(<HeimerStudios key={mode} />));
   const title = host.querySelector('h1[aria-label="HEIMER STUDIOS"]')!;
   const active = () => title.querySelectorAll('[data-active="reveal"]');
@@ -67,6 +71,71 @@ it.each(["desktop", "mobile", "reduced motion"])("handles the opening title on %
   expect(letters(".scramble-glyph")).toBe("HEIMERSTUDIOS");
   click(".hs-menu-btn");
   expect(active()).toHaveLength(0);
+});
+
+it.each(["mobile", "desktop", "reduced motion"])("reveals sections on scroll in %s", (mode) => {
+  setMotion(mode);
+  const visibility = new Map<Element, (ratio: number) => void>();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private callback: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        visibility.set(target, (ratio) => {
+          const entry = { target, intersectionRatio: ratio, isIntersecting: ratio > 0 };
+          this.callback(
+            [entry as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+        });
+      }
+      disconnect() {}
+    },
+  );
+  act(() => root.render(<HeimerStudios key={mode} />));
+  for (const title of ["OUR SERVICES", "FEATURED WORK"]) {
+    const heading = host.querySelector(`h2 [aria-label="${title}"]`)!;
+    const show = visibility.get(heading)!;
+    const active = () => heading.querySelectorAll('[data-active="reveal"]').length;
+    show(0.1);
+    expect(active()).toBe(0);
+    show(0.8);
+    if (mode === "reduced motion") {
+      expect(active()).toBe(0);
+      continue;
+    }
+    expect(active()).toBe(title.replace(" ", "").length);
+    act(() => vi.advanceTimersByTime(1500));
+    expect(active()).toBe(0);
+    show(0.2);
+    show(1);
+    expect(active()).toBe(0);
+    show(0);
+    show(1);
+    expect(active()).toBeGreaterThan(0);
+    show(0);
+    expect(active()).toBe(0);
+  }
+});
+
+it("lights the mobile paragraph word by word and reverses when scrolling back", () => {
+  setMotion("mobile");
+  act(() => root.render(<HeimerStudios key="paragraph" />));
+  const section = host.querySelector<HTMLElement>(".hs-manifesto")!;
+  const words = Array.from(section.querySelectorAll<HTMLElement>(".hs-word"));
+  const rect = section.getBoundingClientRect();
+  const scrollTo = (top: number) => {
+    section.getBoundingClientRect = () => ({ ...rect, top, height: innerHeight * 2.4 });
+    window.dispatchEvent(new Event("scroll"));
+    act(() => vi.advanceTimersByTime(32));
+    return words.map((word) => Number(word.style.opacity));
+  };
+  expect(scrollTo(innerHeight).every((opacity) => opacity === 0.26)).toBe(true);
+  const middle = scrollTo(-innerHeight * 0.55);
+  expect(middle[0]).toBe(1);
+  expect(middle.at(-1)).toBe(0.26);
+  expect(scrollTo(-innerHeight * 1.4).every((opacity) => opacity === 1)).toBe(true);
+  expect(scrollTo(-innerHeight * 0.55)).toEqual(middle);
 });
 
 it("uses the same tools for the scrolling strip and accessible list", () => {
