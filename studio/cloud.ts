@@ -13,9 +13,19 @@ const formats: Record<string, string> = {
   "video/mp4": "mp4",
   "video/webm": "webm",
 };
+// Mail apps often open a second tab. Share only the SDK's PKCE verifier
+// between tabs on this origin. Signed-in sessions stay in sessionStorage.
+function storeFor(key: string) {
+  return key.endsWith("-code-verifier") ? localStorage : sessionStorage;
+}
+export const editorStorage = {
+  getItem: (key: string) => storeFor(key).getItem(key),
+  setItem: (key: string, value: string) => storeFor(key).setItem(key, value),
+  removeItem: (key: string) => storeFor(key).removeItem(key),
+};
 export const cloud = createClient(host, publishable, {
   auth: {
-    storage: sessionStorage,
+    storage: editorStorage,
     storageKey: "heimer-studio-v1",
     detectSessionInUrl: false,
     flowType: "pkce",

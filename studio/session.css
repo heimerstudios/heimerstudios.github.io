@@ -129,3 +129,37 @@
   letter-spacing: 0.12em;
   font-size: clamp(8px, 2.2vw, 11px);
 }
+
+.login h1.smaller {
+  font-size: clamp(40px, 13vw, 64px);
+  margin-bottom: 24px;
+}
+.login .login-help {
+  display: flex;
+  margin: 8px 0 -12px auto;
+  min-height: 36px;
+  color: #c6c6c6;
+  font-size: 13px;
+}
+.login .login-help.back {
+  margin: 18px auto 0;
+}
+.login .login-help:hover {
+  text-decoration: underline;
+  color: white;
+}
+.login [role="status"] {
+  color: #eee;
+  line-height: 1.65;
+}
+.login form {
+  min-width: 0;
+}
+@media (max-height: 650px) {
+  .login main {
+    padding-block: 24px;
+  }
+  .login h1 {
+    margin-bottom: 18px;
+  }
+}
