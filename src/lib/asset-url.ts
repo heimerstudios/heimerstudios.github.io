@@ -9,7 +9,12 @@ const webCopies = new Map([
 ]);
 
 /** Prefix local paths with the deployment base for GitHub Pages project sites. */
+export const mediaAliases = new Map<string, string>();
 export function assetUrl(url: string): string {
+  if (url.startsWith("draft:")) return mediaAliases.get(url) ?? "";
   if (!url.startsWith("/")) return url;
-  return import.meta.env.BASE_URL + (webCopies.get(url) ?? url).slice(1);
+  return (
+    (import.meta.env.MODE === "cloud" ? "/" : import.meta.env.BASE_URL) +
+    (webCopies.get(url) ?? url).slice(1)
+  );
 }

@@ -1,8 +1,9 @@
 import * as React from "react"
 import { ScrambleText } from "./ScrambleText"
 import { GmailMark, PhoneMark } from "./BrandMarks"
-import { CATEGORIES, NOTE_GROUPS, STUDIO_PHONE, priceLabel, type Tier } from "./pricing-data"
+import { STUDIO_PHONE, priceLabel, type Tier } from "./pricing-data"
 import EnquiryModal, { type Picked } from "./EnquiryModal"
+import { site, type Catalog } from "../content/catalog"
 import "./pricing.css"
 
 const BRAND = "HEIMER STUDIOS"
@@ -37,8 +38,8 @@ function TierCard({ t, level, on, onToggle }: { t: Tier; level: 0 | 1 | 2; on: b
         {t.tag && <span className="hs-pr-tag">{t.tag}</span>}
       </div>
       <ul>
-        {t.features.map((f) => (
-          <li key={f}>{f}</li>
+        {t.features.map((f, i) => (
+          <li key={i}>{f}</li>
         ))}
       </ul>
     </article>
@@ -47,9 +48,10 @@ function TierCard({ t, level, on, onToggle }: { t: Tier; level: 0 | 1 | 2; on: b
 
 /* ---------- page ---------- */
 
-export default function PricingPage({ email, onClose }: { email: string; onClose: () => void }) {
+export default function PricingPage({ email, onClose, catalog = site }: { email: string; onClose: () => void; catalog?: Catalog }) {
+  const { pricing: categories, notes } = catalog
   const ref = React.useRef<HTMLDivElement | null>(null)
-  const [active, setActive] = React.useState(CATEGORIES[0]?.id ?? "")
+  const [active, setActive] = React.useState(categories[0]?.id ?? "")
   const [selected, setSelected] = React.useState<string[]>([])
   const [enqOpen, setEnqOpen] = React.useState(false)
   const enqRef = React.useRef(false)
@@ -58,13 +60,13 @@ export default function PricingPage({ email, onClose }: { email: string; onClose
   // everything that is picked, in page order, so the enquiry lists it sensibly
   const picked: Picked[] = React.useMemo(() => {
     const out: Picked[] = []
-    for (const c of CATEGORIES)
+    for (const c of categories)
       c.tiers.forEach((t, i) => {
         const key = c.id + ":" + i
         if (selected.includes(key)) out.push({ key, category: c.title, tier: t.name, price: priceLabel(t) })
       })
     return out
-  }, [selected])
+  }, [selected, categories])
 
   const toggle = (key: string) => setSelected((s) => (s.includes(key) ? s.filter((k) => k !== key) : [...s, key]))
   const closeEnq = React.useCallback(() => setEnqOpen(false), [])
@@ -110,13 +112,13 @@ export default function PricingPage({ email, onClose }: { email: string; onClose
   const onScroll = React.useCallback(() => {
     const root = ref.current
     if (!root) return
-    let cur = CATEGORIES[0]?.id ?? ""
-    for (const c of CATEGORIES) {
+    let cur = categories[0]?.id ?? ""
+    for (const c of categories) {
       const el = root.querySelector<HTMLElement>("#pr-" + c.id)
       if (el && el.offsetTop - 200 <= root.scrollTop) cur = c.id
     }
     setActive(cur)
-  }, [])
+  }, [categories])
 
   const jump = (id: string) => {
     const root = ref.current
@@ -138,7 +140,7 @@ export default function PricingPage({ email, onClose }: { email: string; onClose
           {BRAND}
         </button>
         <nav className="hs-pr-chips" aria-label="Pricing categories">
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button key={c.id} type="button" className={c.id === active ? "hs-on" : ""} onClick={() => jump(c.id)}>
               {c.chip}
             </button>
@@ -156,7 +158,7 @@ export default function PricingPage({ email, onClose }: { email: string; onClose
         <p>Clear starting prices for every kind of work we make. Tap the cards you like, then send us an enquiry. Final quote depends on scope.</p>
       </header>
 
-      {CATEGORIES.map((c) => (
+      {categories.map((c) => (
         <section key={c.id} id={"pr-" + c.id} className="hs-pr-sec hs-pr-reveal">
           <header className="hs-pr-sechead">
             <span className="hs-pr-no" aria-hidden="true">
@@ -167,7 +169,7 @@ export default function PricingPage({ email, onClose }: { email: string; onClose
           </header>
           <div className="hs-pr-grid">
             {c.tiers.map((t, i) => (
-              <TierCard key={t.name} t={t} level={Math.min(i, 2) as 0 | 1 | 2} on={selected.includes(c.id + ":" + i)} onToggle={() => toggle(c.id + ":" + i)} />
+              <TierCard key={i} t={t} level={Math.min(i, 2) as 0 | 1 | 2} on={selected.includes(c.id + ":" + i)} onToggle={() => toggle(c.id + ":" + i)} />
             ))}
           </div>
         </section>
@@ -178,12 +180,12 @@ export default function PricingPage({ email, onClose }: { email: string; onClose
           <ScrambleText text="GOOD TO KNOW" duration={1200} />
         </h2>
         <div className="hs-pr-ngrid">
-          {NOTE_GROUPS.map((g) => (
+          {notes.map((g) => (
             <div className="hs-pr-ngroup" key={g.title}>
               <h3>{g.title}</h3>
               <ul>
-                {g.points.map((p) => (
-                  <li key={p}>{p}</li>
+                {g.points.map((p, i) => (
+                  <li key={i}>{p}</li>
                 ))}
               </ul>
             </div>

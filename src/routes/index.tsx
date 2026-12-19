@@ -5,7 +5,7 @@ import "@fontsource/inter/400";
 import "@fontsource/inter/500";
 import "@fontsource/inter/600";
 import interRegular from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
-import HeimerStudios from "@/components/HeimerStudios";
+import OnlinePortfolio from "@/content/OnlinePortfolio";
 
 const TITLE = "HEIMER STUDIOS — 3D Animation, VFX & Motion Design";
 const DESC =
@@ -27,5 +27,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: "https://kedhar-components.pages.dev/crimson-reach-template/hero.webp" },
     ],
   }),
-  component: HeimerStudios,
+  component: OnlinePortfolio,
 });

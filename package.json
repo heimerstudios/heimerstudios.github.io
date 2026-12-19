@@ -4,14 +4,20 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "studio": "node studio/server.mjs",
+    "test:studio": "node --test studio/*.test.mjs",
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && node studio/build-cloud.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prebuild": "node scripts/assemble-portfolio.mjs",
+    "predev": "node scripts/assemble-portfolio.mjs",
+    "pretest": "node scripts/assemble-portfolio.mjs",
+    "prestudio": "node scripts/assemble-portfolio.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -19,6 +25,7 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "@fontsource/big-shoulders-display": "^5.3.0",
     "@fontsource/inter": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",

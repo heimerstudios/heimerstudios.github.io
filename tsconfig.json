@@ -1,5 +1,7 @@
 {
   "include": [
+    "studio/**/*.ts",
+    "studio/**/*.tsx",
     "src/**/*.ts",
     "src/**/*.tsx",
     "vite.config.ts",

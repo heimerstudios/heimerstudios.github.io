@@ -35,11 +35,13 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** how lit word i of n is (0 dim → 1 full) when the manifesto has revealed fraction r */
 const wordLevel = (i: number, n: number, r: number) => clamp(r * (n + 4) - i, 0, 1)
 
-import { FEATURED, SERVICE_WORKS, type Media } from "./works"
+import type { Media } from "./works"
+import { calculateBoard, gridFor, framing, type Grid } from "../content/layout"
+import { FEATURED_NAME, resolveGalleries, site, type Catalog } from "../content/catalog"
 import { assetUrl } from "@/lib/asset-url"
 
 function Thumb({ m }: { m: Media }) {
-  return m.type === "image" || m.poster ? <img src={assetUrl(m.poster ?? m.src)} alt="" loading="lazy" decoding="async" /> : <video src={assetUrl(m.src)} muted playsInline preload="metadata" />
+  return m.type === "image" || m.poster ? <img style={framing(m)} src={assetUrl(m.poster ?? m.src)} alt="" loading="lazy" decoding="async" /> : <video style={framing(m)} src={assetUrl(m.src)} muted playsInline preload="metadata" />
 }
 
 /** Full-size viewer. The page behind stays visible but strongly blurred. */
@@ -67,9 +69,9 @@ function Lightbox({ m, onClose }: { m: Media; onClose: () => void }) {
   )
 }
 
-function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
-  const items = SERVICE_WORKS[title] ?? []
-  const [open, setOpen] = React.useState<number | null>(null)
+function Showcase({ title, items, grid, onClose }: { title: string; items: Media[]; grid: Grid; onClose: () => void }) {
+  const board = calculateBoard(items, grid)
+  const [open, setOpen] = React.useState<Media | null>(null)
   const openRef = React.useRef(open)
   openRef.current = open
   React.useEffect(() => {
@@ -87,7 +89,7 @@ function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
     }
   }, [onClose])
   const cols = Math.min(Math.max(items.length, 1), 3)
-  const m = open !== null ? items[open] : null
+  const m = open
   return (
     <div className="hs-sc-back" onClick={onClose}>
       <div className="hs-sc-box" role="dialog" aria-modal="true" aria-label={title + " works"} style={{ width: `min(94vw, ${cols * 320 + 64}px)` }} onClick={(e) => e.stopPropagation()}>
@@ -97,9 +99,9 @@ function Showcase({ title, onClose }: { title: string; onClose: () => void }) {
         </div>
         {items.length === 0 ? (
           <p className="hs-sc-empty">{EMPTY_WORK_QUOTE}</p>
-        ) : <div className="hs-sc-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-          {items.map((it, i) => (
-            <button type="button" key={i} className={"hs-sc-item hs-" + it.aspect} onClick={() => setOpen(i)} aria-label={"Open " + it.title}>
+        ) : <div className="hs-sc-grid" style={board.style}>
+          {items.map((it, index) => (
+            <button type="button" key={it.src} style={board.cells[index]} className={"hs-sc-item hs-" + it.aspect} onClick={() => setOpen(it)} aria-label={"Open " + it.title}>
               <Thumb m={it} />
               {it.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
             </button>
@@ -123,12 +125,28 @@ function Roll({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function HeimerStudios() {
+const mobileQuery = "(max-width: 860px)"
+const tabletQuery = "(min-width: 521px) and (max-width: 860px)"
+function subscribeDevice(notify: () => void) {
+  const mq = window.matchMedia(mobileQuery)
+  mq.addEventListener("change", notify)
+  const tablet = window.matchMedia(tabletQuery)
+  tablet.addEventListener("change", notify)
+  return () => { mq.removeEventListener("change", notify); tablet.removeEventListener("change", notify) }
+}
+
+export default function HeimerStudios({ catalog = site }: { catalog?: Catalog }) {
+  const mobile = React.useSyncExternalStore(subscribeDevice, () => window.matchMedia(mobileQuery).matches, () => false)
+  const galleries = React.useMemo(() => resolveGalleries(catalog, mobile ? "mobile" : "desktop"), [catalog, mobile])
+  const featured = galleries[FEATURED_NAME] ?? []
+  const tablet = React.useSyncExternalStore(subscribeDevice, () => window.matchMedia(tabletQuery).matches, () => false)
+  const grid = (feature: boolean, count: number) => gridFor(catalog.layout, mobile ? "mobile" : "desktop", feature, count, tablet)
+  const board = calculateBoard(featured, grid(true, featured.length))
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const [clock, setClock] = React.useState("")
   const [showcase, setShowcase] = React.useState<string | null>(null)
   const closeShowcase = React.useCallback(() => setShowcase(null), [])
-  const [featOpen, setFeatOpen] = React.useState<number | null>(null)
+  const [featOpen, setFeatOpen] = React.useState<Media | null>(null)
   const closeFeat = React.useCallback(() => setFeatOpen(null), [])
   // "Get Hired" flow: a valid ?onboard_token=... in the URL opens the onboarding card straight away
   const [hireOpen, setHireOpen] = React.useState(false)
@@ -469,7 +487,7 @@ export default function HeimerStudios() {
                 ))}
               </ul>
               {(() => {
-                const items = SERVICE_WORKS[s.title] ?? []
+                const items = galleries[s.title] ?? []
                 return (
                   <button type="button" className={"hs-wbox" + (items.length === 0 ? " hs-wbox-empty" : "")} onClick={() => setShowcase(s.title)} aria-label={"View " + s.title + " works"}>
                     {items.length === 0 ? <span className="hs-wquote">{EMPTY_WORK_QUOTE}</span> : <><span className="hs-wstack">
@@ -488,9 +506,9 @@ export default function HeimerStudios() {
         </div>
       </section>
 
-      {showcase && <Showcase title={showcase} onClose={closeShowcase} />}
+      {showcase && <Showcase grid={grid(false, galleries[showcase]?.length ?? 0)} items={galleries[showcase] ?? []} title={showcase} onClose={closeShowcase} />}
       {enqOpen && !pricingOpen && <EnquiryModal picked={[]} onRemove={() => {}} onClose={closeEnq} email={EMAIL} />}
-      {pricingOpen && <PricingPage email={EMAIL} onClose={closePricing} />}
+      {pricingOpen && <PricingPage catalog={catalog} email={EMAIL} onClose={closePricing} />}
       {agreementOpen && <ClientAgreement onClose={closeAgreement} />}
       {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
@@ -502,9 +520,9 @@ export default function HeimerStudios() {
           </h2>
           <p>A look at what we&rsquo;ve made</p>
         </header>
-        <div className="hs-grid">
-          {FEATURED.map((w, i) => (
-            <button type="button" key={w.src} className={"hs-tile hs-" + w.aspect} onClick={() => setFeatOpen(i)} aria-label={"Open " + w.title}>
+        <div className="hs-grid" style={board.style}>
+          {featured.map((w, index) => (
+            <button type="button" key={w.src} style={board.cells[index]} className={"hs-tile hs-" + w.aspect} onClick={() => setFeatOpen(w)} aria-label={"Open " + w.title}>
               <Thumb m={w} />
               {w.type === "video" && <span className="hs-sc-play" aria-hidden="true">▶</span>}
               <span className="hs-tcap">
@@ -513,7 +531,7 @@ export default function HeimerStudios() {
             </button>
           ))}
         </div>
-        {featOpen !== null && FEATURED[featOpen] && <Lightbox m={FEATURED[featOpen]} onClose={closeFeat} />}
+        {featOpen && <Lightbox m={featOpen} onClose={closeFeat} />}
       </section>
 
       {/* 5 — contact */}

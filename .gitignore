@@ -30,3 +30,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Private, unpublished studio workspace (Mac only)
+.studio/
+
+# Reconstructed by scripts/assemble-portfolio.mjs
+/public/work/uploads/f7ba477c8545a7fab12396cd046f5ff766bb51e01d2edeae9cd662d7b7a8e17e.mp4

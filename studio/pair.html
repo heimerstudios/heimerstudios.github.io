@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Heimer Studios · Pair your phone</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #000 radial-gradient(ellipse at 50% 0, #303030, transparent 63%);
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: white;
+        padding: 22px;
+      }
+      main {
+        width: min(100%, 360px);
+      }
+      h1 {
+        font:
+          900 clamp(38px, 11vw, 54px)/0.96 "Arial Narrow",
+          system-ui,
+          sans-serif;
+        letter-spacing: -0.055em;
+        margin: 12px 0 28px;
+      }
+      span {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        font-weight: 700;
+        color: #ddd;
+      }
+      label {
+        font-weight: 600;
+      }
+      p {
+        color: #bebebe;
+        font-size: 14px;
+      }
+      button,
+      input {
+        appearance: none;
+        border-radius: 12px;
+        width: 100%;
+        padding: 16px;
+        font: inherit;
+        margin: 8px 0;
+        display: block;
+      }
+      input {
+        text-align: center;
+        letter-spacing: 0.24em;
+        font:
+          600 22px/1.2 ui-monospace,
+          monospace;
+        color: white;
+        background: #141414;
+        border: 1px solid #505050;
+        letter-spacing: 0.2em;
+      }
+      button {
+        background: white;
+        border: 0;
+        color: black;
+        font-weight: 650;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      #result {
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span>HEIMER STUDIOS</span>
+      <h1>PAIR YOUR<br />PHONE</h1>
+      <form>
+        <label for="code">One-time code</label>
+        <p>Use the eight digits shown under Phone access on your Mac.</p>
+        <input
+          id="code"
+          autocomplete="one-time-code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{8}"
+          required
+          maxlength="8"
+          placeholder="00000000"
+        />
+        <button>Connect to studio</button>
+      </form>
+      <p role="status" id="result"></p>
+      <p>Use only on trusted private Wi-Fi. Keep the editor running on your Mac.</p>
+    </main>
+    <script src="/pair.js"></script>
+  </body>
+</html>

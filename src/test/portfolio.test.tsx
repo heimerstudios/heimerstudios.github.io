@@ -5,6 +5,8 @@ import { existsSync } from "node:fs";
 import HeimerStudios from "@/components/HeimerStudios";
 import { FEATURED, SERVICE_WORKS, type Media } from "@/components/works";
 import { assetUrl } from "@/lib/asset-url";
+import { FEATURED_NAME, site, resolveGalleries } from "@/content/catalog";
+import { differences, editable, move } from "../../studio/editor";
 import { SOFTWARE } from "@/components/SoftwareMarks";
 
 let host: HTMLDivElement;
@@ -203,4 +205,48 @@ it("serves smaller graphic copies and leaves other URLs unchanged", () => {
   graphics.forEach(({ src }) => expect(assetUrl(src)).toBe(src.replace(/\.png$/, ".webp")));
   expect(assetUrl("/work/graphic/other.png")).toBe("/work/graphic/other.png");
   expect(assetUrl("https://example.org/a.png")).toBe("https://example.org/a.png");
+});
+
+it("previews independent phone order and framing and can relink it to desktop", () => {
+  const draft = structuredClone(site);
+  const gallery = draft.galleries[FEATURED_NAME]!;
+  const [one, two] = draft.media;
+  gallery.desktop = [{ id: one!.id }, { id: two!.id }];
+  gallery.mobile = null;
+  const phone = editable(draft, FEATURED_NAME, "mobile");
+  move(phone, 0, 1);
+  phone[0]!.aspect = "square";
+  phone[0]!.fit = "contain";
+  expect(resolveGalleries(draft, "desktop")[FEATURED_NAME]![0]!.id).toBe(one!.id);
+  expect(differences(draft, site).join(" ")).toContain("Mobile");
+  const match = window.matchMedia;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    ...match(query),
+    matches: query === "(max-width: 860px)",
+  }));
+  act(() => root.render(<HeimerStudios key="phone-preview" catalog={draft} />));
+  const first = host.querySelector(".hs-tile")!;
+  expect(first.getAttribute("aria-label")).toBe("Open " + two!.title);
+  expect(first.classList.contains("hs-square")).toBe(true);
+  expect(first.querySelector<HTMLElement>("img,video")!.style.objectFit).toBe("contain");
+  gallery.mobile = null;
+  expect(resolveGalleries(draft, "mobile")[FEATURED_NAME]).toEqual(
+    resolveGalleries(draft, "desktop")[FEATURED_NAME],
+  );
+});
+
+it("uses the edited price on both the pricing sheet and the enquiry", () => {
+  const draft = structuredClone(site);
+  draft.pricing[0]!.tiers[0]!.amount = "₹4,567";
+  expect(differences(draft, site).join(" ")).toContain("₹4,567");
+  act(() => root.render(<HeimerStudios catalog={draft} />));
+  click(".hs-menu-btn");
+  click('.hs-mobmenu [href="#pricing"]');
+  expect(host.querySelector(".hs-pr-card")?.textContent).toContain("₹4,567");
+  click(".hs-pr-card");
+  click(".hs-pr-traybtn");
+  expect(host.querySelector(".hs-pr-ebox")?.textContent).toContain("₹4,567");
+  click(".hs-hire-x");
+  window.history.replaceState(null, "", "/");
+  click(".hs-pr-close");
 });
