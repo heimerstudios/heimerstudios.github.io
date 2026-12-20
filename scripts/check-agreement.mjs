@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
+  await checkHeadingMotion(browser,'http://127.0.0.1:46321')
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   const failures = []
   page.on('pageerror', error => failures.push(error.message))
@@ -65,3 +66,45 @@ try {
   await dialog.waitFor({state:'detached',timeout:4000})
   assert.deepEqual(failures, [])
 } finally { await browser.close() }
+
+async function checkHeadingMotion(browser, origin) {
+  for (const [width, touch] of [[1280,false],[390,true],[320,true]]) {
+    const view = await browser.newPage({
+      viewport: {width,height:844}, hasTouch: touch, isMobile: touch, reducedMotion: 'no-preference',
+    })
+    try {
+      await view.route('**/*', r => r.request().method() === "GET" && new URL(r.request().url()).origin === origin && r.request().resourceType() !== "media" ? r.continue() : r.abort())
+      await view.goto(origin + '/?plan=short#client-agreement', { waitUntil:'domcontentloaded' })
+      const title = view.locator('.hs-ca-hero h1')
+      await title.locator('[data-active="reveal"]').first().waitFor({state:'attached', timeout:10000})
+      await view.evaluate(()=>document.fonts.ready)
+      const geometry = () => title.evaluate(el=> {
+        const {x,y,width,height}=el.getBoundingClientRect()
+        const boxes=[...el.querySelectorAll('.scramble-slot')].map(e=>e.getBoundingClientRect())
+        return {x,y,width,height, outside:boxes.some(b=>b.left<0||b.right>innerWidth+1), lines:new Set(boxes.map(b=>Math.round(b.y))).size}
+      })
+      const first = await geometry()
+      assert.equal(first.outside,false)
+      assert(first.lines <= (touch ? 2 : 1))
+      await view.waitForFunction(()=> {
+        const title=document.querySelector('.hs-ca-hero h1')
+        return title && !title.querySelector('[data-active]') && [...title.querySelectorAll('.scramble-glyph')].map(c=>c.textContent).join('') === 'CLIENTSERVICEAGREEMENT'
+      }, null, {timeout:5000})
+      assert.deepEqual(await geometry(),first)
+      console.log('Scramble and stable layout passed',width,first.lines)
+      if (!touch) {
+        const headings = view.locator('.hs-ca-sechead h2')
+        assert.equal(await headings.count(),4)
+        for (const h of await headings.all()) {
+          await h.evaluate(e=>e.scrollIntoView({block:'center'}))
+          await view.mouse.move(2,2)
+          await h.hover()
+          await view.waitForFunction(el=>getComputedStyle(el).textShadow.includes('36px'), await h.elementHandle(), {timeout:2500})
+          console.log('Bloom passed',await h.innerText())
+          await view.mouse.move(2,2)
+          await view.waitForFunction(el=>!getComputedStyle(el).textShadow.includes('36px'), await h.elementHandle(), {timeout:2500})
+        }
+      }
+    } finally { await view.close() }
+  }
+}

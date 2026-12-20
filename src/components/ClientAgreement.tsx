@@ -1,5 +1,6 @@
 import * as React from "react"
 import { SERVICES } from "./services"
+import { ScrambleText } from "./ScrambleText"
 import { CLIENT_HIGHLIGHTS, COMMON_TERMS, LONG_TERMS, SHORT_TERMS } from "./client-terms"
 import type { Block, Doc } from "./legal-terms"
 import { CLIENT_TERMS_VERSION } from "@/lib/client-config"
@@ -514,7 +515,9 @@ export default function ClientAgreement({ onClose }: { onClose: () => void }) {
           <>
             <header className="hs-head hs-ca-hero">
               <h1 className="hs-display" aria-label="Client Service Agreement">
-                Client Service Agreement
+                <ScrambleText text="CLIENT" reveal="intro" duration={1200} />{" "}
+                <ScrambleText text="SERVICE" reveal="intro" duration={1300} />{" "}
+                <ScrambleText text="AGREEMENT" reveal="intro" duration={1400} />
               </h1>
               {signing ? (
                 <p>Choose your project type, review the terms, then fill in your order and sign.</p>
