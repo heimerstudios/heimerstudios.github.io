@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } })
 
 const submit = vi.fn()
-vi.mock("@/lib/client-api", () => ({ submitClientAgreement: (...a: unknown[]) => submit(...a) }))
+let signing = true
+vi.mock("@/lib/client-api", () => ({ clientApiConfigured: () => signing, submitClientAgreement: (...a: unknown[]) => submit(...a) }))
 
 import ClientAgreement from "@/components/ClientAgreement"
 
@@ -60,6 +61,7 @@ const tickBoth = () => {
 }
 
 beforeEach(() => {
+  signing = true
   submit.mockReset()
   window.history.replaceState(null, "", "/")
   host = document.createElement("div")
@@ -145,5 +147,72 @@ describe("Client Service Agreement page", () => {
     window.history.replaceState(null, "", "/?plan=long")
     mount()
     expect(radio(/long-term retainer/i).getAttribute("aria-checked")).toBe("true")
+  })
+
+  it("shows contact and a payment preview without collecting personal data while signing is off", () => {
+    signing = false
+    mount()
+    expect(host.querySelector(".hs-ca-hero a")?.getAttribute("href")).toBe("mailto:contact.heimer.studios@gmail.com")
+    expect(host.textContent).toContain("Online signing is currently unavailable")
+    for (const plan of [/short-term project/i, /long-term retainer/i]) {
+      click(radio(plan))
+      expect(host.querySelector('#ca-email, #ca-sig, [type="submit"], [type="checkbox"]')).toBeNull()
+      type(/fee from our quote/i, "₹12,000")
+      expect(all("td").map((cell) => cell.textContent)).toContain(plan.source.startsWith("short") ? "₹4,800" : "₹12,000")
+      act(() => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })) })
+      expect(submit).not.toHaveBeenCalled()
+    }
+  })
+
+  it("keeps quoted fees separate and clears signatures when the plan changes", () => {
+    mount()
+    click(radio(/short-term project/i))
+    fillShortProject()
+    tickBoth()
+    click(radio(/long-term retainer/i))
+    expect(field(/monthly fee/i).value).toBe("")
+    expect(field(/e-signature/i).value).toBe("")
+    expect(all<HTMLInputElement>('input[type="checkbox"]').every((el) => !el.checked)).toBe(true)
+    type(/monthly fee/i, "24000")
+    click(radio(/short-term project/i))
+    expect(field(/project fee/i).value).toBe("12000")
+    expect(button(/sign & send/i).disabled).toBe(true)
+    expect(field(/project name/i).value).toBe("Launch teaser")
+  })
+
+  it("does not carry business authorisation across to an individual", () => {
+    mount()
+    click(radio(/short-term project/i))
+    fillShortProject()
+    tickBoth()
+    type(/^You are/i, "Individual")
+    expect(field(/18 or older/i).checked).toBe(false)
+    expect(field(/e-signature/i).value).toBe("")
+    expect(host.querySelector("#ca-desig")).toBeNull()
+    act(() => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })) })
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it("never inflates decimal quotes or previews out-of-range fees", () => {
+    mount()
+    click(radio(/short-term project/i))
+    for (const invalid of ["499", "12,000.50", "-10000", "1200,000", "10000001", "1234567890"]) {
+      type(/project fee/i, invalid)
+      expect(field(/project fee/i).value).toBe(invalid)
+      expect(host.querySelector(".hs-ca-sched")).toBeNull()
+    }
+    type(/project fee/i, "₹1,00,000.00")
+    expect(host.querySelector(".hs-ca-sched")?.textContent).toContain("₹30,000")
+  })
+
+  it("labels all sections and opens the matching document for a preselected plan", () => {
+    window.history.replaceState(null, "", "/?plan=long#client-agreement")
+    mount()
+    for (const el of all("[aria-labelledby]")) expect(document.getElementById(el.getAttribute("aria-labelledby")!)).toBeTruthy()
+    const selected = () => host.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')!
+    expect(selected().id).toBe("ca-tab-long")
+    act(() => { selected().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" })) })
+    expect(selected().id).toBe("ca-tab-key")
+    expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe(selected().id)
   })
 })
