@@ -2,6 +2,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
+  await checkTouch(browser,'http://127.0.0.1:46321')
   await checkHeadingMotion(browser,'http://127.0.0.1:46321')
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   const failures = []
@@ -107,4 +108,84 @@ async function checkHeadingMotion(browser, origin) {
       }
     } finally { await view.close() }
   }
+}
+
+// Browser-driven touch checks against the built site, including continuous swipes.
+async function checkTouch(browser, origin) {
+  const page = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true, reducedMotion:'no-preference' })
+  const driver = await page.context().newCDPSession(page)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.route('**/*', r => r.request().method() === 'GET' && new URL(r.request().url()).origin === origin && r.request().resourceType() !== 'media' ? r.continue() : r.abort())
+  const finger = (type,x,y) => driver.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y,id:1}]})
+  const at = async loc => {
+    const b = await loc.boundingBox()
+    assert(b)
+    return [b.x+b.width/2,b.y+b.height/2]
+  }
+  const idle = async root => {
+    await root.locator('.scramble-slot').first().waitFor()
+    await root.locator('[data-active]').first().waitFor({state:'detached',timeout:4000})
+  }
+  const changed = async (root) => {
+    await page.waitForFunction(e=>[...e.querySelectorAll('[data-active=touch]')].some(s=>s.dataset.original!==s.querySelector('.scramble-glyph').textContent),await root.elementHandle(),{timeout:1800})
+  }
+  try {
+    await page.goto(origin+'/',{waitUntil:'domcontentloaded'})
+    const home=page.locator('.hs-hero h1')
+    await idle(home)
+    const line=home.locator('.scramble-touch').first()
+    const letters=line.locator('.scramble-slot')
+    const before=await home.boundingBox()
+    const [x,y]=await at(letters.first())
+    const [to]=await at(letters.last())
+    await finger('touchStart',x,y)
+    await changed(line)
+    await letters.first().locator('.scramble-glyph').waitFor()
+    for(let i=1;i<=9;i++) await finger('touchMove',x+(to-x)*i/9,y)
+    await page.waitForFunction(e=>e.dataset.active==='touch',await letters.last().elementHandle(),{timeout:1500})
+    assert.equal(await letters.first().getAttribute('data-active'),null)
+    assert.deepEqual(await home.boundingBox(),before)
+    await finger('touchEnd')
+    await idle(home)
+    assert.equal(await page.evaluate(()=>window.scrollY),0)
+    console.log('Touch passed: horizontal slide follows finger, stable title on release')
+    const [mid]=await at(letters.nth(3))
+    await finger('touchStart',mid,y)
+    await changed(home)
+    for(let i=1;i<=8;i++) await finger('touchMove',mid,y-i*20)
+    await finger('touchEnd')
+    await page.waitForFunction(()=>scrollY>30,null,{timeout:2000})
+    await idle(home)
+    console.log('Touch passed: native vertical swipe starting on title')
+    for(const selector of ['.hs-services h2','.hs-feat h2','.hs-contact h2']) {
+      const heading=page.locator(selector).first()
+      await heading.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
+      if(!selector.includes('contact')) await heading.locator('[data-active=reveal]').first().waitFor({state:'attached',timeout:3000})
+      await idle(heading)
+      await finger('touchStart',...await at(heading.locator('.scramble-slot').nth(2)))
+      await changed(heading)
+      await finger('touchCancel')
+      await idle(heading)
+      console.log('Touch passed: '+selector+' and cancellation')
+    }
+    for (const [hash,selector] of [['pricing','.hs-pr-hero h1'],['client-agreement','.hs-ca-hero h1']]) {
+      await page.goto(origin+'/?test='+hash+'#'+hash,{waitUntil:'domcontentloaded'})
+      const title=page.locator(selector)
+      await idle(title)
+      await finger('touchStart',...await at(title.locator('.scramble-slot').nth(1)))
+      await changed(title)
+      await finger('touchEnd')
+      await idle(title)
+      console.log('Touch passed: '+hash)
+    }
+    await page.emulateMedia({reducedMotion:'reduce'})
+    const title=page.locator('.hs-ca-hero h1')
+    await finger('touchStart',...await at(title.locator('.scramble-slot').nth(1)))
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert.equal(await title.locator('[data-active]').count(),0)
+    await finger('touchEnd')
+    console.log('Touch passed: reduced motion')
+    assert.deepEqual(errors,[])
+  } finally { await page.close() }
 }

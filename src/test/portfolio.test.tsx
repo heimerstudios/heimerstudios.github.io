@@ -120,6 +120,78 @@ it.each(["mobile", "desktop", "reduced motion"])("reveals sections on scroll in 
   }
 });
 
+function finger(target: EventTarget, kind: string, x: number, id = 1, primary = true) {
+  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, clientX: x, clientY: 24 });
+  Object.assign(event, { pointerType: "touch", isPrimary: primary, pointerId: id });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  expect(event.defaultPrevented).toBe(false);
+}
+
+function touchHeading(mode = "mobile") {
+  setMotion(mode);
+  act(() => root.render(<HeimerStudios key={"finger-" + mode} />));
+  act(() => vi.advanceTimersByTime(1800));
+  const heading = host.querySelector('h1[aria-label="HEIMER STUDIOS"]')!;
+  const slots = Array.from(heading.querySelectorAll<HTMLElement>(".scramble-slot"));
+  slots.forEach((slot, i) => {
+    const rect = slot.getBoundingClientRect();
+    slot.getBoundingClientRect = () => ({
+      ...rect, left: i * 30, right: i * 30 + 28, width: 28, bottom: 48, height: 48,
+    });
+  });
+  const active = () => heading.querySelectorAll('[data-active="touch"]');
+  const glyphs = () =>
+    Array.from(heading.querySelectorAll(".scramble-glyph"), (n) => n.textContent).join("");
+  return { slots, active, glyphs };
+}
+
+it("tracks one finger across the heading and restores only the letters it changed", () => {
+  const { slots, active, glyphs } = touchHeading();
+  finger(slots[0]!, "pointerdown", 15);
+  act(() => vi.advanceTimersByTime(80));
+  expect(active().length).toBeGreaterThan(0);
+  expect(slots[0]).toHaveAttribute("data-active", "touch");
+  expect(glyphs()[0]).not.toBe("H");
+  expect(glyphs().slice(-7)).toBe("STUDIOS");
+  finger(window, "pointermove", 375);
+  act(() => vi.advanceTimersByTime(96));
+  expect(glyphs().slice(0, 6)).toBe("HEIMER");
+  expect(slots[12]).toHaveAttribute("data-active", "touch");
+  finger(window, "pointerup", 375);
+  expect(active()).toHaveLength(0);
+  expect(glyphs()).toBe("HEIMERSTUDIOS");
+});
+
+it("gives short taps feedback but cancels immediately on scroll or multi-touch", () => {
+  const { slots, active, glyphs } = touchHeading();
+  finger(slots[1]!, "pointerdown", 45);
+  finger(window, "pointerup", 45);
+  act(() => vi.advanceTimersByTime(48));
+  expect(active().length).toBeGreaterThan(0);
+  act(() => vi.advanceTimersByTime(160));
+  expect(active()).toHaveLength(0);
+  finger(slots[1]!, "pointerdown", 45);
+  act(() => vi.advanceTimersByTime(48));
+  finger(window, "pointercancel", 45);
+  expect(active()).toHaveLength(0);
+  finger(slots[2]!, "pointerdown", 75);
+  act(() => vi.advanceTimersByTime(48));
+  finger(slots[4]!, "pointerdown", 135, 2, false);
+  act(() => vi.advanceTimersByTime(100));
+  expect(active()).toHaveLength(0);
+  expect(glyphs()).toBe("HEIMERSTUDIOS");
+});
+
+it("keeps touch feedback off when reduced motion is requested", () => {
+  const { slots, active, glyphs } = touchHeading("reduced motion");
+  finger(slots[0]!, "pointerdown", 15);
+  act(() => vi.advanceTimersByTime(80));
+  expect(active()).toHaveLength(0);
+  expect(glyphs()).toBe("HEIMERSTUDIOS");
+});
+
 it("lights the mobile paragraph word by word and reverses when scrolling back", () => {
   setMotion("mobile");
   act(() => root.render(<HeimerStudios key="paragraph" />));
