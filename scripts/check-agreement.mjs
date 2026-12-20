@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   await checkTouch(browser,'http://127.0.0.1:46321')
+  console.log("Checking the published mobile site")
+  await checkTouch(browser,'https://heimerstudios.github.io')
+  await checkDesktopHover(browser,'https://heimerstudios.github.io')
   await checkHeadingMotion(browser,'http://127.0.0.1:46321')
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   const failures = []
@@ -133,6 +136,7 @@ async function checkTouch(browser, origin) {
   try {
     await page.goto(origin+'/',{waitUntil:'domcontentloaded'})
     const home=page.locator('.hs-hero h1')
+    await home.locator('.scramble-touch:not([data-intro])').first().waitFor({timeout:10000})
     await idle(home)
     const line=home.locator('.scramble-touch').first()
     const letters=line.locator('.scramble-slot')
@@ -188,4 +192,20 @@ async function checkTouch(browser, origin) {
     console.log('Touch passed: reduced motion')
     assert.deepEqual(errors,[])
   } finally { await page.close() }
+}
+
+async function checkDesktopHover(browser, origin) {
+  const desktop=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'})
+  try {
+    await desktop.route('**/*', r => r.request().method()==='GET' && new URL(r.request().url()).origin===origin && r.request().resourceType()!=='media' ? r.continue() : r.abort())
+    await desktop.goto(origin+'/',{waitUntil:'domcontentloaded'})
+    const hero=desktop.locator('.hs-hero h1')
+    await hero.locator('.scramble-touch:not([data-intro])').first().waitFor({timeout:10000})
+    await hero.locator('[data-active="reveal"]').first().waitFor({state:'detached',timeout:5000})
+    await hero.locator('.scramble-slot').nth(2).hover()
+    await hero.locator('[data-active="near"]').first().waitFor({state:'attached',timeout:2500})
+    await desktop.mouse.move(10,890)
+    await hero.locator('[data-active="near"]').first().waitFor({state:'detached',timeout:2500})
+    console.log('Live desktop mouse hover and release passed')
+  } finally { await desktop.close() }
 }
