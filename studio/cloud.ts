@@ -31,6 +31,29 @@ export const cloud = createClient(host, publishable, {
     flowType: "pkce",
   },
 });
+// Recovery is confined to a separate Supabase session in the current tab.
+// A password-reset link must never open the editor as a side effect. The
+// standalone Pages app can also receive a link opened by a mobile mail app.
+export const recovery = createClient(host, publishable, {
+  auth: {
+    storage: sessionStorage,
+    storageKey: "heimer-studio-reset-v1",
+    detectSessionInUrl: false,
+    autoRefreshToken: false,
+    flowType: "implicit",
+  },
+});
+
+export async function validateRecoveryOwner() {
+  const { data, error } = await recovery
+    .from("heimer_edits")
+    .select("id")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id === 1;
+}
+
 type Version = { name: string; content: Catalog };
 let state: Workspace | undefined;
 let versions: Version[] = [];
