@@ -194,6 +194,17 @@ html:has(.hs-root) { background-color: #000; scrollbar-gutter: stable; }
 :is(.hs-line, .hs-services, .hs-feat) .scramble-glyph { transform: scaleX(.9); }
 @keyframes hs-intro-hide { from, to { opacity: 0; } }
 @keyframes hs-intro-show { from, to { opacity: 1; } }
+/* Leave vertical swipes and pinch zoom to the browser. Only the lettering reacts. */
+.scramble-touch { touch-action: pan-y pinch-zoom; }
+@media (any-pointer: coarse) {
+  .scramble-touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scramble-slot[data-active="touch"] .scramble-glyph {
+    transform: translateY(-.07em) scaleX(.94);
+    transition: opacity 60ms ease-out, transform 100ms ease-out, text-shadow 150ms ease-out;
+  }
+}
 .scramble-slot { position: relative; display: inline-block; transform: translate3d(var(--near-x, 0), var(--near-y, 0), 0) rotate(var(--near-r, 0deg)) scale(var(--near-sx, 1), var(--near-sy, 1)); transform-origin: center; }
 .scramble-slot[data-near] { will-change: transform; }
 .scramble-original { display: inline-block; opacity: 1; transform: translateY(0); transition: opacity 180ms ease-out, transform 220ms ease-out; }

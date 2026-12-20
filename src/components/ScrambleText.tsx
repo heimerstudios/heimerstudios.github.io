@@ -38,7 +38,100 @@ function clearProximitySlot(slot: HTMLElement) {
   slot.style.removeProperty("--near-sy");
 }
 
-/** Fixed-width letters reveal smoothly, then react individually to a nearby fine pointer. */
+// Direct touch uses the same fixed letter slots as the desktop effect. Measure once
+// per gesture so moving a finger never forces a layout read on each frame.
+function bindTouchScramble(el: HTMLElement, stopMouse: () => void, radius?: number) {
+  const motion = matchMedia(REDUCED_MOTION);
+  const heading = el.closest("h1, h2") ?? el;
+  let cancel: (() => void) | undefined;
+
+  function start(event: PointerEvent) {
+    if (event.pointerType !== "touch" || !event.isPrimary || motion.matches) return;
+    cancel?.();
+    stopMouse();
+    // A single heading can span several ScrambleText words or lines.
+    const slots = [...heading.querySelectorAll<HTMLElement>(".scramble-touch .scramble-slot")];
+    const letters = slots.flatMap((slot) => {
+      const original = slot.dataset["original"] ?? "";
+      const glyph = slot.querySelector<HTMLElement>(".scramble-glyph");
+      if (!glyph || !original.trim()) return [];
+      const box = slot.getBoundingClientRect();
+      const pool = revealPool(original).replace(original, "");
+      const restore = () => {
+        if (slot.dataset["active"] !== "touch") return;
+        slot.removeAttribute("data-active");
+        glyph.removeAttribute("data-tone");
+        glyph.textContent = original;
+      };
+      return [{ slot, glyph, original, box, pool, restore }];
+    });
+    const reach = radius ?? Math.min(90, Math.max(42, el.getBoundingClientRect().height * 0.76));
+    const id = event.pointerId;
+    const started = performance.now();
+    let x = event.clientX, y = event.clientY;
+    let frame = 0, lastFlip = -Infinity;
+    let released = false;
+
+    const listeners = new AbortController();
+    const options = { passive: true, signal: listeners.signal };
+    function stop() {
+      listeners.abort();
+      cancelAnimationFrame(frame);
+      for (const letter of letters) letter.restore();
+      cancel = undefined;
+    }
+    function tick(now: number) {
+      // Keep quick taps visible briefly. A scroll cancellation always stops immediately.
+      if (released && now - started >= 150) return stop();
+      if (now - lastFlip >= 56) {
+        lastFlip = now;
+        for (const [i, { slot, glyph, original, box, pool, restore }] of letters.entries()) {
+          // Never interrupt an opening or scroll reveal.
+          if (slot.dataset["active"] === "reveal") continue;
+          const dx = Math.max(box.left - x, 0, x - box.right);
+          const dy = Math.max(box.top - y, 0, y - box.bottom);
+          const distance = Math.hypot(dx, dy);
+          if (distance > reach) { restore(); continue; }
+          if (slot.dataset["active"] !== "touch") slot.dataset["active"] = "touch";
+          glyph.dataset["tone"] = String((i + Math.floor(now / 180)) % 4);
+          glyph.textContent = distance < reach * 0.65
+            ? pool[Math.floor(Math.random() * pool.length)] ?? original
+            : original;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    function move(e: PointerEvent) {
+      if (released || e.pointerId !== id) return;
+      x = e.clientX;
+      y = e.clientY;
+    }
+    function end(e: PointerEvent) {
+      if (e.pointerId !== id) return;
+      if (e.type === "pointercancel" || performance.now() - started >= 150) stop();
+      else released = true;
+    }
+    cancel = stop;
+    // The next contact (including a second finger for zoom) ends this gesture.
+    window.addEventListener("pointerdown", stop, { ...options, capture: true });
+    window.addEventListener("pointermove", move, options);
+    window.addEventListener("pointerup", end, options);
+    window.addEventListener("pointercancel", end, options);
+    window.addEventListener("blur", stop, options);
+    window.addEventListener("resize", stop, options);
+    document.addEventListener("visibilitychange", stop, options);
+    motion.addEventListener("change", stop, options);
+    frame = requestAnimationFrame(tick);
+  }
+
+  el.addEventListener("pointerdown", start, { passive: true });
+  return () => {
+    cancel?.();
+    el.removeEventListener("pointerdown", start);
+  };
+}
+
+/** Fixed-width letters reveal smoothly, then react to a nearby cursor or direct touch. */
 /** `radius` (px) sets how far from the cursor letters react; by default it follows the text height (110-200px). */
 export function ScrambleText({ text, duration = 1100, reveal = "visible", scrambleOnHover = true, trigger = 0, radius: radiusProp }: { text: string; duration?: number; reveal?: "intro" | "visible" | "scroll"; scrambleOnHover?: boolean; trigger?: number; radius?: number }) {
   const intro = reveal === "intro";
@@ -223,10 +316,11 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
     };
     const onVisibility = () => { if (document.hidden) reset(); };
     const onPointerMove = (event: PointerEvent) => {
-      if (!finePointer.matches || simpleView.matches || motion.matches || !scrambleOnHover) return;
+      if (event.pointerType === "touch" || !finePointer.matches || simpleView.matches || motion.matches || !scrambleOnHover) return;
       pointer.current = { x: event.clientX, y: event.clientY };
       if (!proximityFrame.current && !frame.current) proximityFrame.current = requestAnimationFrame(proximityTick);
     };
+    const unbindTouch = scrambleOnHover ? bindTouchScramble(el, stopProximity, radiusProp) : undefined;
     simpleView.addEventListener("change", stopProximity);
     motion.addEventListener("change", onMotionChange);
     document.addEventListener("visibilitychange", onVisibility);
@@ -236,6 +330,7 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
     return () => {
       observer.current?.disconnect();
       observer.current = null;
+      unbindTouch?.();
       reset();
       simpleView.removeEventListener("change", stopProximity);
       motion.removeEventListener("change", onMotionChange);
@@ -244,7 +339,7 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
       window.removeEventListener("pointerleave", stopProximity);
       window.removeEventListener("blur", reset);
     };
-  }, [text, intro, onScroll, skipReveal, run, reset, proximityTick, scrambleOnHover, stopProximity]);
+  }, [text, intro, onScroll, skipReveal, run, reset, proximityTick, scrambleOnHover, stopProximity, radiusProp]);
 
   useEffect(() => {
     if (trigger > 0) {
@@ -255,7 +350,7 @@ export function ScrambleText({ text, duration = 1100, reveal = "visible", scramb
   }, [trigger, run, reset]);
 
   return (
-    <span ref={ref} aria-label={text} data-intro={intro ? "" : undefined} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+    <span ref={ref} className={scrambleOnHover ? "scramble-touch" : undefined} aria-label={text} data-intro={intro ? "" : undefined} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
       <span aria-hidden="true">
         {[...text].map((ch, i) => (
           <span key={i} className="scramble-slot" data-original={ch === " " ? "\u00a0" : ch}>
