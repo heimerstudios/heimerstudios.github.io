@@ -22,3 +22,4 @@ jobs:
       - run: |
           python3 -m http.server 46321 --bind 127.0.0.1 -d dist/client >/dev/null 2>&1 &
           node scripts/check-agreement.mjs
+      - run: node scripts/check-agreement-live.mjs
