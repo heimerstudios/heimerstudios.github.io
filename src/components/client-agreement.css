@@ -26,6 +26,7 @@
 
 .hs-ca .hs-ca-hero { padding: clamp(22px, 5svh, 64px) var(--ca-gutter) 0; }
 .hs-ca-hero h1 { font-size: clamp(36px, 8.2vw, 112px); line-height: 1.02; text-wrap: balance; }
+.hs-ca-hero .scramble-glyph { transform: scaleX(.9); }
 .hs-ca .hs-ca-hero p { max-width: 640px; margin: 18px auto 0; font-size: clamp(15px, 1.2vw, 17px); color: #c7c7c7; line-height: 1.6; opacity: 1; text-wrap: pretty; }
 .hs-ca .hs-ca-email { display: inline-block; max-width: 100%; padding-block: 8px; text-decoration: underline; text-underline-offset: 4px; color: white; font-weight: 600; }
 .hs-ca .hs-ca-email:hover { color: #ccc; }
@@ -38,7 +39,14 @@
 .hs-ca-sec { padding-top: clamp(36px, 5vw, 68px); min-width: 0; }
 .hs-ca-sechead { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(14px, 2vw, 26px); align-items: center; margin-bottom: 22px; }
 .hs-ca-no { font-family: var(--display); font-weight: 900; font-size: clamp(40px, 6vw, 76px); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.4); }
-.hs-ca-sechead h2 { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: clamp(28px, 5vw, 58px); line-height: 1; letter-spacing: -0.01em; color: #fff; overflow-wrap: anywhere; }
+.hs-ca-sechead h2 { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: clamp(28px, 5vw, 58px); line-height: 1; letter-spacing: -0.01em; color: #fff; overflow-wrap: anywhere; text-shadow: 0 0 0 transparent; transition: text-shadow 0.4s; }
+@media (hover: hover) and (pointer: fine) {
+  .hs-ca-sechead:hover h2 { text-shadow: var(--bloom); }
+}
+.hs-ca-sechead h2:focus-visible { text-shadow: var(--bloom); }
+@media (hover: none) {
+  .hs-ca-sechead:active h2 { text-shadow: var(--bloom); }
+}
 .hs-ca-sechead p { grid-column: 1 / -1; margin-top: 10px; font-size: 15px; line-height: 1.6; color: #bbb; max-width: 680px; }
 
 /* engagement type cards */

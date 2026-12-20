@@ -74,6 +74,38 @@ afterEach(() => {
 })
 
 describe("Client Service Agreement page", () => {
+  it.each(["desktop", "touch", "reduced"])("uses the shared opening scramble on %s", (mode) => {
+    vi.useFakeTimers()
+    const match = window.matchMedia
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...match(query),
+      matches: (mode === "touch" && query.includes("pointer: coarse")) ||
+        (mode === "reduced" && query.includes("prefers-reduced-motion: reduce")),
+    }))
+    try {
+      mount()
+      const title = host.querySelector("h1")!
+      const active = () => title.querySelectorAll('[data-active="reveal"]').length
+      const letters = (selector: string) => Array.from(title.querySelectorAll(selector), el => el.textContent).join("")
+      expect(title.getAttribute("aria-label")).toBe("Client Service Agreement")
+      expect(letters(".scramble-original")).toBe("CLIENTSERVICEAGREEMENT")
+      expect(active()).toBe(mode === "reduced" ? 0 : 22)
+      act(() => vi.advanceTimersByTime(650))
+      if (mode !== "reduced") {
+        expect(active()).toBeGreaterThan(0)
+        expect(active()).toBeLessThan(22)
+      }
+      act(() => vi.advanceTimersByTime(900))
+      expect(active()).toBe(0)
+      expect(letters(".scramble-glyph")).toBe("CLIENTSERVICEAGREEMENT")
+      click(radio(/short-term project/i))
+      expect(active()).toBe(0)
+    } finally {
+      media.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it("asks for the engagement type first and shows the form only after choosing", () => {
     mount()
     expect(host.querySelector("h1")?.getAttribute("aria-label")).toBe("Client Service Agreement")
