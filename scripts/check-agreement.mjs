@@ -202,7 +202,10 @@ async function checkDesktopHover(browser, origin) {
     const hero=desktop.locator('.hs-hero h1')
     await hero.locator('.scramble-touch:not([data-intro])').first().waitFor({timeout:10000})
     await hero.locator('[data-active="reveal"]').first().waitFor({state:'detached',timeout:5000})
-    await hero.locator('.scramble-slot').nth(2).hover()
+    // Letters can start fading back before the intro animation releases the mouse.
+    await desktop.waitForFunction(el=>[...el.querySelectorAll('.scramble-slot')].every(s=>s.querySelector('.scramble-glyph').textContent===s.dataset.original),await hero.elementHandle(),{timeout:3500})
+    const target=await hero.locator('.scramble-slot').nth(2).boundingBox()
+    await desktop.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:9})
     await hero.locator('[data-active="near"]').first().waitFor({state:'attached',timeout:2500})
     await desktop.mouse.move(10,890)
     await hero.locator('[data-active="near"]').first().waitFor({state:'detached',timeout:2500})
