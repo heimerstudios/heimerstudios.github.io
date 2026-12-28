@@ -359,14 +359,14 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
             {BRAND}
           </a>
           <div className="hs-links">
+            <a href={import.meta.env.BASE_URL + "heimer-technologies/"}>
+              <Roll>Heimer Technologies</Roll>
+            </a>
             <a href="#" onClick={go(".hs-services")}>
               <Roll>Services</Roll>
             </a>
             <a href="#" onClick={go(".hs-feat")}>
               <Roll>Featured Work</Roll>
-            </a>
-            <a href={import.meta.env.BASE_URL + "heimer-technologies/"}>
-              <Roll>Heimer Technologies</Roll>
             </a>
             <a href="#pricing" onClick={openPricing}>
               <Roll>Pricing</Roll>
@@ -394,9 +394,9 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
           </button>
           {menuOpen && (
             <div className="hs-mobmenu" id="hs-mobmenu">
+              <a href={import.meta.env.BASE_URL + "heimer-technologies/"}>Heimer Technologies</a>
               <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-services")(e) }}>Services</a>
               <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-feat")(e) }}>Featured Work</a>
-              <a href={import.meta.env.BASE_URL + "heimer-technologies/"}>Heimer Technologies</a>
               <a href="#pricing" onClick={(e) => { setMenuOpen(false); openPricing(e) }}>Pricing</a>
               <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-contact")(e) }}>Contact</a>
             </div>
