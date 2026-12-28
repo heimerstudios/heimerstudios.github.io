@@ -10,33 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HeimerTechnologiesRouteImport } from './routes/heimer-technologies'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HeimerTechnologiesRoute = HeimerTechnologiesRouteImport.update({
+  id: '/heimer-technologies',
+  path: '/heimer-technologies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/heimer-technologies': typeof HeimerTechnologiesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/heimer-technologies': typeof HeimerTechnologiesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/heimer-technologies': typeof HeimerTechnologiesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/heimer-technologies'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/heimer-technologies'
+  id: '__root__' | '/' | '/heimer-technologies'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HeimerTechnologiesRoute: typeof HeimerTechnologiesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/heimer-technologies': {
+      id: '/heimer-technologies'
+      path: '/heimer-technologies'
+      fullPath: '/heimer-technologies'
+      preLoaderRoute: typeof HeimerTechnologiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HeimerTechnologiesRoute: HeimerTechnologiesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

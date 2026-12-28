@@ -365,6 +365,9 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
             <a href="#" onClick={go(".hs-feat")}>
               <Roll>Featured Work</Roll>
             </a>
+            <a href={import.meta.env.BASE_URL + "heimer-technologies/"}>
+              <Roll>Heimer Technologies</Roll>
+            </a>
             <a href="#pricing" onClick={openPricing}>
               <Roll>Pricing</Roll>
             </a>
@@ -393,6 +396,7 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
             <div className="hs-mobmenu" id="hs-mobmenu">
               <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-services")(e) }}>Services</a>
               <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-feat")(e) }}>Featured Work</a>
+              <a href={import.meta.env.BASE_URL + "heimer-technologies/"}>Heimer Technologies</a>
               <a href="#pricing" onClick={(e) => { setMenuOpen(false); openPricing(e) }}>Pricing</a>
               <a href="#" onClick={(e) => { setMenuOpen(false); go(".hs-contact")(e) }}>Contact</a>
             </div>

@@ -11,6 +11,10 @@ export default defineConfig({
     // Server entry stays our SSR error wrapper (src/server.ts), used only while prerendering.
     server: { entry: "server" },
     // Render the page to a complete index.html at build time.
-    prerender: { enabled: true, crawlLinks: true },
+    prerender: {
+      enabled: true,
+      crawlLinks: true,
+      filter: ({ path }: { path: string }) => !path.endsWith(".dmg"),
+    },
   },
 });

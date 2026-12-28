@@ -62,7 +62,7 @@ html:has(.hs-root) { background-color: #000; scrollbar-gutter: stable; }
   transition: width 0.7s var(--ease), height 0.7s var(--ease), top 0.7s var(--ease), background 0.5s, border-color 0.5s, border-radius 0.7s, box-shadow 0.5s, padding 0.7s var(--ease);
 }
 .hs-nav.hs-pill {
-  top: 16px; width: min(770px, calc(100% - 32px)); height: 52px; padding: 0 20px 0 22px; border-radius: 12px;
+  top: 16px; width: min(964px, calc(100% - 32px)); height: 52px; padding: 0 20px 0 22px; border-radius: 12px;
   background: rgba(24, 24, 24, 0.86); border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
@@ -426,4 +426,15 @@ html:has(.hs-root) { background-color: #000; scrollbar-gutter: stable; }
   .hs-marquee { mask-image: none; }
   .hs-mtrack { width: 100%; will-change: auto; }
   .hs-mset { flex-wrap: wrap; justify-content: center; gap: 20px 32px; width: 100%; padding: 0 20px; }
+}
+
+@media (min-width: 861px) {
+  .hs-nav .hs-links { gap: clamp(15px, 2vw, 28px); white-space: nowrap; }
+  .hs-nav .hs-logo { flex-shrink: 0; }
+}
+@media (min-width: 861px) and (max-width: 1050px) {
+  .hs-nav, .hs-nav.hs-pill { padding-inline: 16px; }
+  .hs-nav .hs-links { gap: 14px; font-size: 12px; }
+  .hs-nav .hs-logo { font-size: 22px; }
+  .hs-root .hs-nav .hs-hire-btn { margin-left: 14px; padding-inline: 12px; font-size: 12px; }
 }
