@@ -2,10 +2,12 @@ import { ScrambleText } from "./ScrambleText";
 import "./heimer.css";
 import "./technologies.css";
 
-const dmg = "DRIVIN-1.0.0-beta.1.dmg";
-const digest = "6c1fa7866eb3dd7ea170946db759f879f7f6a69406c4b7a9274c2e2beec873cf";
+const dmg = "DRIVIN-1.0.0-beta.1-mac-arm64.dmg";
+const digest = "1458649a6ab5acbcb850f81b3312770402c005914141bf5f0033fe54edb1ad5a";
 const base = import.meta.env.BASE_URL;
-const enabled = import.meta.env["VITE_DRIVIN_PREVIEW"] === "local";
+const installer =
+  "https://github.com/heimerstudios/heimerstudios.github.io/releases/download/drivin-v1.0.0-beta.1/" +
+  dmg;
 
 // A fixed isometric height field on the three layers of the DRIVIN mark.
 function ridge(x: number, y: number) {
@@ -110,7 +112,7 @@ export default function Technologies() {
         <nav aria-label="Heimer Technologies">
           <a href="#results">Benchmarks</a>
           <a href="#download">
-            {enabled ? "Download" : "Beta status"} <span aria-hidden="true">↓</span>
+            Download <span aria-hidden="true">↓</span>
           </a>
         </nav>
       </header>
@@ -126,7 +128,7 @@ export default function Technologies() {
               Blender.
             </p>
             <a className="ht-cta" href="#download">
-              {enabled ? "Get the Mac beta" : "View beta details"} <span aria-hidden="true">↓</span>
+              Get the Mac beta <span aria-hidden="true">↓</span>
             </a>
           </div>
           <TerrainMark />
@@ -228,35 +230,28 @@ export default function Technologies() {
         </section>
         <section id="download" className="ht-block ht-download">
           <div>
-            <p className="ht-label">Private preview / 1.0 Beta 1</p>
-            <Heading text={enabled ? "GET DRIVIN" : "BETA STATUS"} />
-            {enabled ? (
-              <a className="ht-cta" download={dmg} href={base + "downloads/" + dmg}>
-                Download .dmg <span aria-hidden="true">↓</span>
-              </a>
-            ) : (
-              <p>DRIVIN is in private testing. Public downloads are closed.</p>
-            )}
+            <p className="ht-label">Public beta / 1.0 Beta 1</p>
+            <Heading text="GET DRIVIN" />
+            <a className="ht-cta" download={dmg} href={installer}>
+              Download for Mac (.dmg) <span aria-hidden="true">↓</span>
+            </a>
+            <p style={{ marginTop: 16 }}>14.31 MB · Apple Silicon · macOS 14+</p>
           </div>
           <div>
-            <h3>macOS 14+ · Apple Silicon</h3>
-            {enabled ? (
-              <>
-                <p>
-                  13.46 MB including DRIVIN for Blender 5.3. This build is ad-hoc signed and has no
-                  Apple notarization. If macOS blocks it, wait for a signed build.
-                </p>
-                <p>
-                  Open the disk image and copy DRIVIN to Applications. In Blender Preferences,
-                  choose Add-ons → Install from Disk and select the included ZIP.
-                </p>
-              </>
-            ) : (
-              <p>
-                The current beta pairs the Mac app with DRIVIN for Blender 5.3. We’re testing
-                imports, previews and asset recovery before public release.
-              </p>
-            )}
+            <h3>Before you install</h3>
+            <p>
+              Apple has not notarized this test build. macOS may block it. If that happens, wait for
+              a signed release.
+            </p>
+            <p>
+              Open the disk image and drag DRIVIN to Applications. Start the app. In Blender 5.3, go
+              to Preferences → Add-ons → Install from Disk and choose the DRIVIN for Blender ZIP.
+              The separate source ZIP is for developers.
+            </p>
+            <p>
+              Try a local folder first. Use copies of your projects and keep your originals. Google
+              Drive testing requires your own Google Desktop OAuth client.
+            </p>
             <details>
               <summary>Google Drive setup and storage</summary>
               <p>
@@ -266,12 +261,10 @@ export default function Technologies() {
                 can remain after sign-out.
               </p>
             </details>
-            {enabled && (
-              <details>
-                <summary>Verify the download · SHA-256</summary>
-                <code>{digest}</code>
-              </details>
-            )}
+            <details>
+              <summary>Verify the download · SHA-256</summary>
+              <code>{digest}</code>
+            </details>
           </div>
         </section>
         <footer className="ht-block ht-end">

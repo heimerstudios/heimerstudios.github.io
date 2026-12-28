@@ -14,22 +14,19 @@ async function render(preview: string) {
   return page;
 }
 
-it("keeps the private installer out of ordinary builds", async () => {
-  const page = await render("");
-  expect(page.querySelector("a[download]")).toBeNull();
-  expect(page.querySelector(".ht-cta")?.textContent).toContain("View beta details");
-  expect(page.querySelector("#download")?.textContent).toContain("Public downloads are closed");
-  expect(page.innerHTML).not.toContain(".dmg");
+it.each(["", "local"])("links to the public Mac release in mode %s", async (preview) => {
+  const page = await render(preview);
+  const file = page.querySelector("a[download]");
+  const name = "DRIVIN-1.0.0-beta.1-mac-arm64.dmg";
+  expect(file?.getAttribute("download")).toBe(name);
+  expect(file?.getAttribute("href")).toBe(
+    "https://github.com/heimerstudios/heimerstudios.github.io/releases/download/drivin-v1.0.0-beta.1/" +
+      name,
+  );
+  expect(page.querySelector("#download code")?.textContent).toBe(
+    "1458649a6ab5acbcb850f81b3312770402c005914141bf5f0033fe54edb1ad5a",
+  );
+  expect(page.querySelector("#download")?.textContent).toContain("not notarized");
   expect(page.querySelector("#results")?.textContent).toContain("14 of 15");
   expect(page.querySelectorAll("h1 .scramble-slot").length).toBe(6);
-});
-
-it("links straight to the disk image in a local preview", async () => {
-  const page = await render("local");
-  const file = page.querySelector("a[download]");
-  expect(file?.getAttribute("download")).toBe("DRIVIN-1.0.0-beta.1.dmg");
-  expect(file?.getAttribute("href")).toBe(
-    import.meta.env.BASE_URL + "downloads/DRIVIN-1.0.0-beta.1.dmg",
-  );
-  expect(page.querySelector("#download code")?.textContent).toMatch(/^[0-9a-f]{64}$/);
 });
