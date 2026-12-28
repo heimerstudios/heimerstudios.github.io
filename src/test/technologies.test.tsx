@@ -17,6 +17,9 @@ async function render(preview: string) {
 it("keeps the private installer out of ordinary builds", async () => {
   const page = await render("");
   expect(page.querySelector("a[download]")).toBeNull();
+  expect(page.querySelector(".ht-cta")?.textContent).toContain("View beta details");
+  expect(page.querySelector("#download")?.textContent).toContain("Public downloads are closed");
+  expect(page.innerHTML).not.toContain(".dmg");
   expect(page.querySelector("#results")?.textContent).toContain("14 of 15");
   expect(page.querySelectorAll("h1 .scramble-slot").length).toBe(6);
 });

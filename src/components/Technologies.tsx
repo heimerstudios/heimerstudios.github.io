@@ -110,7 +110,7 @@ export default function Technologies() {
         <nav aria-label="Heimer Technologies">
           <a href="#results">Benchmarks</a>
           <a href="#download">
-            Download <span aria-hidden="true">↓</span>
+            {enabled ? "Download" : "Beta status"} <span aria-hidden="true">↓</span>
           </a>
         </nav>
       </header>
@@ -126,7 +126,7 @@ export default function Technologies() {
               Blender.
             </p>
             <a className="ht-cta" href="#download">
-              Get the Mac beta <span aria-hidden="true">↓</span>
+              {enabled ? "Get the Mac beta" : "View beta details"} <span aria-hidden="true">↓</span>
             </a>
           </div>
           <TerrainMark />
@@ -229,25 +229,34 @@ export default function Technologies() {
         <section id="download" className="ht-block ht-download">
           <div>
             <p className="ht-label">Private preview / 1.0 Beta 1</p>
-            <Heading text="GET DRIVIN" />
+            <Heading text={enabled ? "GET DRIVIN" : "BETA STATUS"} />
             {enabled ? (
               <a className="ht-cta" download={dmg} href={base + "downloads/" + dmg}>
                 Download .dmg <span aria-hidden="true">↓</span>
               </a>
             ) : (
-              <p>Private testing is in progress. Public downloads are closed.</p>
+              <p>DRIVIN is in private testing. Public downloads are closed.</p>
             )}
           </div>
           <div>
             <h3>macOS 14+ · Apple Silicon</h3>
-            <p>
-              13.46 MB including DRIVIN for Blender 5.3. This build is ad-hoc signed and has no
-              Apple notarization. If macOS blocks it, wait for a signed build.
-            </p>
-            <p>
-              Open the disk image and copy DRIVIN to Applications. In Blender Preferences, choose
-              Add-ons → Install from Disk and select the included ZIP.
-            </p>
+            {enabled ? (
+              <>
+                <p>
+                  13.46 MB including DRIVIN for Blender 5.3. This build is ad-hoc signed and has no
+                  Apple notarization. If macOS blocks it, wait for a signed build.
+                </p>
+                <p>
+                  Open the disk image and copy DRIVIN to Applications. In Blender Preferences,
+                  choose Add-ons → Install from Disk and select the included ZIP.
+                </p>
+              </>
+            ) : (
+              <p>
+                The current beta pairs the Mac app with DRIVIN for Blender 5.3. We’re testing
+                imports, previews and asset recovery before public release.
+              </p>
+            )}
             <details>
               <summary>Google Drive setup and storage</summary>
               <p>

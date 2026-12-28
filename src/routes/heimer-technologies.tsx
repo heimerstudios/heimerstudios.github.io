@@ -13,7 +13,9 @@ export const Route = createFileRoute("/heimer-technologies")({
         content:
           "Explore DRIVIN for macOS and Blender. See how asset imports work, review local benchmarks and check beta requirements.",
       },
-      { name: "robots", content: "noindex, nofollow" },
+      ...(import.meta.env["VITE_DRIVIN_PREVIEW"] === "local"
+        ? [{ name: "robots", content: "noindex, nofollow" }]
+        : []),
     ],
   }),
   component: Technologies,
