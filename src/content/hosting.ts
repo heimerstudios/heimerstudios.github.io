@@ -1,4 +1,5 @@
 import { site, type Catalog } from "./catalog";
+import { currentPricing } from "./legacy-pricing";
 
 export const host = "https://yhuhfpqtareenaxildur.supabase.co";
 export const publishable = "sb_publishable_d2uAB-zk0WgIrzRiiX_vEw_5GRJHRfN";
@@ -65,5 +66,5 @@ export function catalogFrom(raw: unknown, allowPrivate = false): Catalog {
       return [name, g];
     }),
   );
-  return { ...data, galleries };
+  return { ...data, ...currentPricing(data), galleries };
 }

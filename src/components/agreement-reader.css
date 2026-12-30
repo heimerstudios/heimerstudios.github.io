@@ -1,0 +1,63 @@
+/* A single page scroll, including at phone sizes. */
+.hs-reading { --reading-size: 16px; min-width: 0; overflow-wrap: anywhere; color: #ddd; }
+.hs-reading-large { --reading-size: 19px; }
+.hs-doc-tabs { display: flex; align-items: stretch; border-bottom: 1px solid #393939; gap: clamp(16px, 4vw, 42px); }
+.hs-reading .hs-doc-tabs button { position: relative; padding: 14px 0; color: #aaa; line-height: 1.3; font-size: 15px; font-weight: 500; }
+.hs-reading .hs-doc-tabs button[aria-selected=true] { color: white; }
+.hs-doc-tabs button[aria-selected=true]::after { content: ""; position: absolute; inset: auto 0 -1px; background: white; height: 2px; }
+.hs-reading :is(input, button, [role=tabpanel]):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.hs-reading [role=tabpanel] { margin: 0; padding-block: 6px; }
+.hs-reading .hs-key-terms { margin: 0; padding: 0; font-size: var(--reading-size); }
+.hs-key-terms > div { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 2fr); gap: 24px; padding-block: 19px; line-height: 1.65; }
+.hs-key-terms > div:first-child { padding-top: 5px; }
+.hs-key-terms > div + div { border-top: 1px solid var(--line); }
+.hs-key-terms dt { color: white; font-weight: 600; }
+.hs-key-terms dd { margin: 0; max-width: 67ch; color: #ccc; }
+.hs-reading-tools, .hs-read-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.hs-reading-tools { margin: 0 0 14px; }
+.hs-reading-tools label { position: relative; flex: 1; min-width: 0; max-width: 480px; margin-right: auto; }
+.hs-reading-tools svg { position: absolute; top: 50%; transform: translateY(-50%); left: 14px; color: #aaa; }
+.hs-reading-tools input { width: 100%; min-height: 46px; border: 1px solid #3a3a3a; border-radius: 10px; color: white; background: #111; padding: 10px 12px 10px 43px; font: 400 16px/1.4 var(--sans); color-scheme: dark; }
+.hs-reading-tools input::placeholder { color: #aaa; }
+.hs-paper-caption, .hs-read-actions { color: #aaa; font-size: 14px; line-height: 1.55; }
+.hs-paper-caption { margin-bottom: 16px; }
+.hs-read-actions { justify-content: flex-end; padding-top: 6px; }
+.hs-read-actions > span { margin-right: auto; }
+.hs-reading :is(.hs-read-actions, .hs-reading-tools) button { font-size: 14px; min-height: 44px; color: #eee; font-weight: 500; }
+.hs-chapter { border-top: 1px solid var(--line); }
+.hs-chapter:last-child { border-bottom: 1px solid var(--line); }
+.hs-chapter h4 { margin: 0; font: 600 calc(var(--reading-size) + 1px)/1.45 var(--sans); color: #f4f4f4; }
+.hs-chapter h4 > :is(span, button) { display: flex; align-items: center; justify-content: space-between; gap: 20px; text-align: left; padding: 17px 0; width: 100%; }
+.hs-chapter h4 button span { font: 400 23px/1 var(--sans); color: #bbb; }
+.hs-chapter h4 > span { display: block; }
+.hs-chapter-body { padding: 0 0 28px; max-width: 74ch; font: 400 var(--reading-size)/1.77 var(--sans); color: #d0d0d0; }
+.hs-chapter-body h5 { font-size: 1.08em; line-height: 1.45; color: white; font-weight: 600; margin: 28px 0 12px; }
+.hs-chapter-body h5:first-child { margin-top: 8px; }
+.hs-chapter-body p + p, .hs-chapter-body ul, .hs-chapter-body ul + p { margin-top: 16px; }
+.hs-chapter-body ul { list-style: disc; padding-left: 1.3em; }
+.hs-chapter-body li + li { margin-top: 10px; }
+.hs-reading mark { background: #eee; color: black; border-radius: 2px; }
+.hs-reading table { border-collapse: collapse; width: 100%; font-size: .95em; margin: 18px 0; font-variant-numeric: tabular-nums; }
+.hs-reading :is(td, th) { text-align: left; padding: 12px; border: 1px solid #323232; }
+.hs-reading th { color: white; background: #161616; }
+@media (hover: hover) {
+  .hs-reading button:hover { color: white; text-shadow: var(--bloom); }
+}
+@media (max-width: 650px) {
+  .hs-reading .hs-doc-tabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+  .hs-reading .hs-doc-tabs button { font-size: clamp(12.5px,3.6vw,15px); min-height: 48px; padding: 10px 2px; overflow-wrap: normal; }
+  .hs-key-terms > div { grid-template-columns: 1fr; gap: 5px; }
+  .hs-reading-tools, .hs-read-actions { gap: 10px; }
+  .hs-reading-tools label { min-width: min(100%, 190px); }
+  .hs-reading-tools input { padding-inline: 34px 6px; }
+  .hs-reading-tools svg { left: 9px; }
+  .hs-reading .hs-read-actions button, .hs-reading .hs-read-actions span { font-size: 13px; }
+  .hs-chapter h4 > button { gap: 10px; }
+  .hs-reading :is(table, tbody, tr, td) { display: block; width: 100%; }
+  .hs-reading thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hs-reading tr { padding: 14px; border: 1px solid #333; border-radius: 10px; }
+  .hs-reading tr + tr { margin-top: 10px; }
+  .hs-reading td { border: 0; padding: 0; }
+  .hs-reading td + td { margin-top: 10px; }
+  .hs-reading td::before { display: block; content: attr(data-label); color: #aaa; font-size: 14px; }
+}

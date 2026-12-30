@@ -4,10 +4,10 @@
  *     (Part 6 = the profile form, Part 7 = the acceptance step; both are built into the flow itself)
  *   - Heimer Studios — Freelancer Payment Policy
  *
- * v1.1: every placeholder is filled in. Changes: payouts now follow the Client's payment (Payment Policy §6),
- * "usable" work is defined with a written assessment (Clause 5.4), unearned advances are adjusted (Clause 5.5),
- * direct Client dealing is an immediate-termination breach (Clauses 10.4 and 16.2), and the team-project pool cap
- * is explicit (Payment Policy §5). The advocate review is still pending.
+ * v1.2 aligns new Work Orders with Client v1.1. Retainer slabs reset monthly.
+ * Earlier agreements remain in force for already accepted Work Orders.
+ * Obtain professional review before use.
+ *
  * Edit the text here, then bump TERMS_VERSION in src/lib/hire-config.ts.
  */
 
@@ -21,10 +21,10 @@ export type Doc = { id: string; title: string; subtitle: string; blocks: Block[]
 
 export const HIGHLIGHTS: { title: string; text: string }[] = [
   { title: "Independent contractor", text: "You are a freelancer, not an employee. No salary, PF, ESI or fixed hours." },
-  { title: "Clear pay, in rupees", text: "Your exact payout is written in every Work Order. You are paid within 7 days after final acceptance and after the Studio receives the Client's payment." },
-  { title: "100% IP on payment", text: "Once you are paid in full, the Studio (and our client) owns the work you create for paid projects." },
+  { title: "Payment in rupees", text: "Your Work Order states your payout. The balance normally follows acceptance and Client payment. Mandatory deadlines take priority." },
+  { title: "Rights and payment", text: "Paid contributions transfer to the Studio. An interim project licence protects delivery while payment is pending." },
   { title: "Strict NDA", text: "Client files, unreleased projects and prices are confidential. Never post them or upload them to unapproved tools." },
-  { title: "12-month non-solicitation", text: "For 12 months after working with us, don't take our clients directly. Send their enquiries to us." },
+  { title: "Client relationships", text: "Do not bypass active Orders. Report direct project approaches within 24 hours. Clause 10 limits misuse of confidential information." },
   { title: "Owner-only software", text: "Studio software and Blender addons are built only by the owners. Freelancers have no role in them or claim to them." },
   { title: "Short film is optional", text: "The Studio's own short film is unpaid, credit-based and needs a separate signed agreement." },
 ]
@@ -32,9 +32,9 @@ export const HIGHLIGHTS: { title: string; text: string }[] = [
 export const AGREEMENT: Doc = {
   id: "agreement",
   title: "Freelancer Onboarding Agreement & Studio Guidelines",
-  subtitle: "Pre-Registration Edition · Version 1.1",
+  subtitle: "Pre-Registration Edition · Version 1.2",
   blocks: [
-    { t: "p", text: "Read Parts 1 to 5, complete your profile after accepting, and accept below. Payments are explained in the separate Freelancer Payment Policy, which forms part of this Agreement." },
+    { t: "p", text: "Read both documents before accepting. Complete the onboarding profile and record any existing client relationships before your first assignment. Version 1.2 applies to new Work Orders accepted under it. Existing accepted Work Orders keep their terms unless both sides agree in writing." },
 
     { t: "h", text: "Part 1 — Welcome to Heimer Studios" },
     { t: "p", text: "Heimer Studios is a creative studio offering video editing, 3D animation, VFX, motion graphics, brand identity and graphic design. We work with a distributed network of freelance artists and editors. We run our work through Slack (deadlines, announcements and progress), Discord (live chat and streaming) and Notion (briefs and tasks)." },
@@ -49,11 +49,11 @@ export const AGREEMENT: Doc = {
         "You are an independent freelancer, not an employee. There is no salary, PF, ESI or fixed working hours.",
         "You work only on projects you accept through a Work Order. We do not guarantee any amount of work.",
         "Deadlines matter. Tell us early if you will be late. If you disappear without notice, we can reassign the work and adjust your payment.",
-        "You are paid as set out in the Freelancer Payment Policy, after your deliverables are accepted and the Studio has received the Client’s payment. Tax (TDS) may be deducted where the law requires.",
-        "Once you are paid in full, the Studio (and our client) owns the work you create for paid projects.",
+        "Your balance normally follows acceptance and Client payment. Mandatory payment deadlines always apply. See Payment Policy Sections 6–9 for advances, partial payments, cancellation and deductions.",
+        "Full payment transfers the rights in your paid work to the Studio, subject to Clause 7. You keep pre-existing materials. The Studio can deliver the agreed rights to a paying Client.",
         "Client files, unreleased projects and prices are strictly confidential. Do not post them or upload them to unapproved tools.",
-        "For 12 months after working with us, do not take our clients directly. Send their enquiries to us. While you are on one of our projects, do not deal with the Client behind our back.",
-        "You may show our work in your portfolio only after we approve it and the work has been publicly released.",
+        "Do not bypass the Studio on active jobs or use confidential information to divert work. Forward direct project approaches within 24 hours. See Clause 10 for the limited 12-month protection and exceptions.",
+        "Use Client work publicly only after Client release and specific written permission from the Client and Studio.",
         "Our software and Blender addons are built only by the Studio’s owners. Freelancers have no role in them and no claim to them.",
         "The Studio’s own short film is optional, unpaid and credit-based. It needs a separate signed agreement.",
         "You must be 18 or older.",
@@ -66,7 +66,7 @@ export const AGREEMENT: Doc = {
 
     { t: "h", text: "1. Interim Status and Transfer to the Registered Entity" },
     { t: "p", text: "1.1 The Studio is not yet a registered legal entity. Until it is registered, the Signatory signs this Agreement as founders on behalf of the Studio." },
-    { t: "p", text: "1.2 When the Studio is registered (as an LLP, partnership firm or other entity), all rights and obligations of the Studio under this Agreement pass automatically to that entity. The Freelancer consents in advance to this transfer and agrees that the registered entity then replaces the Signatory as “the Studio”. The Studio will inform the Freelancer within 7 days of registration." },
+    { t: "p", text: "1.2 The Studio will notify the Freelancer within 7 days of registration. Document the new entity, effective date, billing, rights, obligations, accrued payments and any required consents in writing. The original parties remain responsible until a valid transfer takes effect." },
     { t: "p", text: "1.3 After registration the Studio will ask the Freelancer to sign the registered entity’s Master Freelancer Terms & Conditions. The Freelancer agrees to review and sign them within 14 days to keep receiving new Work Orders. Work Orders already accepted continue under this Agreement unless both sides agree otherwise." },
 
     { t: "h", text: "2. Eligibility and Information" },
@@ -78,54 +78,57 @@ export const AGREEMENT: Doc = {
     { t: "p", text: "3.2 The Freelancer is not entitled to salary, provident fund, ESI, gratuity, bonus, leave or insurance, and is responsible for their own taxes and registrations (including GST where applicable)." },
 
     { t: "h", text: "4. Work Orders, Deadlines and Revisions" },
-    { t: "p", text: "4.1 The Studio may offer work through a Work Order (a written message on Slack, Notion, Discord or email stating the project, deliverables, deadline, revision rounds, the rate for any extra revision round, and fee). The Freelancer is free to accept or decline. Once accepted, it binds both sides." },
+    { t: "p", text: "4.1 Each Work Order is a written offer on Slack, Notion, Discord or email. It binds both parties when accepted. The Freelancer may decline. Match it to the Client Order by project ID and, for retainers, month. List the role, paid amount, output count, formats, versions, references, included source files, milestones, feedback rounds, extra rates, approved tools, release limits, support window and authorised contact. Keep individual payouts private." },
+    { t: "p", text: "4.1A For Client work the Studio confirms kick-off after written Client acceptance, the required cleared advance, usable materials and the booked start date. Do not begin before confirmation. Working Days are Monday to Saturday in IST excluding the shared holiday calendar. Other days are calendar days. Count periods from the following day." },
     { t: "p", text: "4.2 The Studio is not obliged to offer any minimum amount of work." },
-    { t: "p", text: "4.3 Time is of the essence. Deliverables must be sent through the channel and in the formats the Studio asks for, with complete, organised project files." },
-    { t: "p", text: "4.4 Each Work Order includes the stated revision rounds (two, if not stated). Revisions mean changes within the approved scope. A change of scope needs a revised Work Order and fee." },
-    { t: "p", text: "4.5 If the Freelancer expects to miss a deadline, they must tell the Studio at once and, where possible, at least 24 hours in advance. Only a written confirmation from the Studio extends a deadline." },
+    { t: "p", text: "4.3 Meet confirmed deadlines and supply final renders and organised editable files to the Studio in the agreed formats and channel, subject to the licence exceptions in Clause 8.1. The Studio decides what passes to the Client under its package and Order." },
+    { t: "p", text: "4.4 Include two revision rounds per Deliverable unless the Work Order specifies a different allowance. One round means one consolidated set from the authorised approver through the Studio. New scope, concept or extra rounds require the agreed change, fee and dates in writing before work. The Studio obtains Client approval first or funds the change itself." },
+    { t: "p", text: "4.4A For 15 days from Client delivery, correct verifiable technical defects you caused within scope at no extra charge. This does not consume revisions. The Studio records the delivery date and agrees a latest coverage date in the Work Order before acceptance. A delayed launch cannot extend that date without written agreement. Acknowledge a report within one Working Day and agree a repair date. If unavailable, promptly provide the files for a replacement. Longer included support or paid maintenance must be agreed separately." },
+    { t: "p", text: "4.5 Report risks immediately, where possible 24 hours ahead. The Studio will confirm pauses, revised deadlines and restart dates in writing. Client or Studio delays move the affected deadline by at least the delay. No delay deduction applies to those days. Confirm availability before rescheduling. Agree rush work and any extra payment before starting." },
 
     { t: "h", text: "5. Missed Deadlines and Non-Responsiveness" },
     { t: "p", text: "5.1 If the Freelancer misses a deadline without notice, or does not respond for more than 48 hours during an active Work Order, the Studio may by written notice reassign all or part of the work and require all work-in-progress files within 24 hours." },
     { t: "p", text: "5.2 The Freelancer is then paid only for the portion delivered and usable, as assessed under Clause 5.4. The Studio may also set off the reasonable extra cost of completing or redoing the work, and any documented Client refund or penalty directly caused by the delay, up to the fee for that Work Order. The Parties agree this is reasonable compensation under Section 74 of the Indian Contract Act, 1872, and not a penalty." },
     { t: "p", text: "5.3 Illness, emergencies and force majeure are treated fairly if the Freelancer informs the Studio promptly with reasonable proof, and no set-off under Clause 5.2 applies in that case. Clauses 5.4 and 5.5 still apply." },
-    { t: "p", text: "5.4 “Usable” means work that the Studio, or another artist, can pick up and finish without redoing it. The Studio checks these points: (a) the work follows the Work Order, the brief and the approved references for the stage reached; (b) the project files are organised and complete, with all textures, footage, fonts and linked libraries included, nothing missing when the file is opened, and files named as in Part 4.4; (c) the work is in the formats and software version the Work Order asks for; and (d) there is no unresolved licence problem under Clause 8." },
+    { t: "p", text: "5.4 “Usable” means work that the Studio, or another artist, can pick up and finish without redoing it. The Studio checks these points: (a) the work follows the Work Order, the brief and the approved references for the stage reached; (b) the project files are organised and complete, with permitted linked files and approved substitutes under Clause 8.1, and files named as in Part 4.4; (c) the work is in the formats and software version the Work Order asks for; and (d) there is no unresolved licence problem under Clause 8." },
     { t: "p", text: "Within 2 working days after the Studio receives the work-in-progress files, the Studio will record a written assessment and send it to the Freelancer. The assessment is a checklist marking each point above as pass or fail with a short reason, and it states the share of the Work Order’s deliverables or milestones that counts as usable. The Freelancer may reply in writing within 3 working days, and the Studio will confirm or correct the assessment within 2 working days after that reply. Payment under Clause 5.2 follows the final assessment. If a failed point can be fixed quickly, the Studio may fix it and deduct only the reasonable cost of the fix, shown in the assessment, instead of treating the work as unusable. If the Freelancer does not hand over the files, the Studio assesses only what it already holds in the shared project folder." },
-    { t: "p", text: "5.5 If the Freelancer has already received more than the amount due for the usable portion (for example an advance), the Freelancer will refund the difference within 7 days of written notice, and the Studio may set it off against any other amount it owes the Freelancer. An advance is not taken back for any other reason, including late payment or default by the Client." },
+    { t: "p", text: "5.5 For withdrawal, breach or a failure assessed under this clause, refund only the documented unearned advance after the final assessment. The Studio may set it off once against amounts owed and will give a written statement. Any balance is due within 7 days of notice. A protected advance is never reclaimed because of Client default, delay or no-fault cancellation under Payment Policy Section 7." },
 
     { t: "h", text: "6. Payment" },
     { t: "p", text: "6.1 Fees, the Studio’s share, payment timelines, tax treatment and cancellation payouts are set out in the Freelancer Payment Policy, which forms part of this Agreement." },
     { t: "p", text: "6.2 Payment is made only to a bank account or UPI ID in the Freelancer’s own name. The Studio deducts tax at source where the law requires and provides the certificate." },
 
     { t: "h", text: "7. Intellectual Property in Paid Work" },
-    { t: "p", text: "7.1 On receipt of full payment of the fee due for a Work Order (where a Work Order ends early, the amount payable under Clauses 5 and 16.3 and the Payment Policy), the Freelancer irrevocably assigns to the Studio all rights, title and interest, including copyright, in everything created under that Work Order that has been paid for, including edits, models, textures, rigs, animations, VFX, renders and project files, under Sections 18 and 19 of the Copyright Act, 1957. Until payment, the Studio has a non-exclusive licence to use the work for that project." },
+    { t: "p", text: "7.1 On full payment of the amount due for the Work Order, the Freelancer assigns to the Studio the copyright and transferable rights in the identified paid contributions, including edits, designs, models, rigs, textures, renders, animation, project-specific code and working files. For early closure identify the paid versions and apply Clauses 5 and 16 and the Payment Policy. The agreed fee includes consideration for the transfer, subject to mandatory rights and royalties." },
+    { t: "p", text: "7.1A Until assignment, the Freelancer grants a non-exclusive worldwide licence to the Studio to use, review, adapt and finish the work for that project, including through authorised replacement artists. Once the Client has paid for the relevant version, project or month, the Studio may sublicense the agreed commercial use, adaptation and publication to the Client, including via platforms and production partners, pending assignment. This does not waive payment or extend its deadline. Background and third-party licence restrictions still apply." },
     { t: "p", text: "7.2 The assignment covers all rights under Section 14 of the Copyright Act, 1957, in all media and formats, worldwide, for the full term of copyright, including the right to modify, sublicense and transfer to the Client. The Parties agree that Section 19(5) and 19(6) defaults do not apply and that the assignment will not lapse for non-exercise under Section 19(4)." },
     { t: "p", text: "7.3 To the extent the law allows, the Freelancer waives moral rights claims under Section 57 of the Copyright Act, 1957, over modification or non-credit of the work, unless the Work Order promises credit." },
     { t: "p", text: "7.4 The Freelancer keeps their own Pre-Existing Materials and grants the Studio a perpetual, worldwide, royalty-free, sublicensable licence to use any such materials embedded in the delivered work." },
 
     { t: "h", text: "8. Originality, Licences and AI" },
-    { t: "p", text: "8.1 All work must be original and must use only properly licensed software, plugins, fonts, music, stock and assets. Pirated or unlicensed material is not allowed." },
+    { t: "p", text: "8.1 Use original work and properly licensed software, plugins, fonts, music, models, stock and code. Supply licence evidence, usage limits, expiry and attribution. For restricted source assets provide approved licensed links, outlined or rendered substitutes and instructions for reopening the files. Never redistribute restricted material. Approved alternatives count as complete under Clauses 4 and 5." },
     { t: "p", text: "8.2 Generative AI may not be used to create any part of a deliverable without approval from the Studio, and never where a Client prohibits it." },
     { t: "p", text: "8.3 The Freelancer will tell the Studio about any third-party asset used and its licence, and will indemnify the Studio for loss caused by infringing material they supplied or used." },
 
     { t: "h", text: "9. Confidentiality" },
     { t: "p", text: "9.1 Confidential Information includes Client files, raw footage, 3D assets, scripts, pricing and rates, client lists, unreleased projects, the contents of Slack, Notion and Discord, Studio software and the terms of this Agreement." },
-    { t: "p", text: "9.2 The Freelancer will use it only for the Work Order and will not disclose it. The Freelancer will not post, tease or share any Client material or unreleased Studio project on social media, and will not upload any of it to a third-party server, cloud service or AI tool the Studio has not approved." },
-    { t: "p", text: "9.3 The Freelancer will keep it secure, report any leak within 24 hours, and return or delete it within 7 days of the Studio’s request or when the engagement ends." },
+    { t: "p", text: "9.2 Use confidential information only for the Work Order. Never post unreleased material or upload files to tools outside the job’s written list, including transcription, storage and AI services. The Studio first checks Client permission or disclosed non-training use and all stricter Client instructions. Permission to use a tool does not by itself authorise a particular upload." },
+    { t: "p", text: "9.3 Limit access to authorised people and secure each transfer. Contain any suspected leak, preserve evidence and alert the Studio immediately, within 24 hours at the latest or sooner where required. Cooperate on investigation and notices. Return or delete local and shared copies within 7 days of a Studio request or the end of that assignment, whichever is earlier. Confirm completion, isolate mandatory records and expire restricted backups on the agreed cycle. Obtain fresh controlled access if a correction needs it." },
     { t: "p", text: "9.4 This does not cover information that is public through no fault of the Freelancer, was independently developed, or must be disclosed by law. This Clause continues for five years after the engagement ends, and for as long as Client Materials and trade secrets stay confidential." },
 
     { t: "h", text: "10. Non-Solicitation of Clients" },
-    { t: "p", text: "10.1 While this Agreement is in force and for 12 months after it ends or after the last Work Order, the Freelancer will not, directly or indirectly, (a) solicit or accept paid work for similar services from any Client or prospect introduced by the Studio or learned of through the Studio, other than through the Studio; (b) induce a Client to end or reduce its relationship with the Studio; or (c) use Confidential Information to approach a Client." },
-    { t: "p", text: "10.2 If a Client approaches the Freelancer directly, the Freelancer will refer the enquiry to the Studio. This Clause does not restrict work for people with no connection to the Studio, or clients the Freelancer disclosed in the onboarding profile." },
-    { t: "p", text: "10.3 The Parties agree this restriction is reasonable and protects the Studio’s goodwill and confidential information. If any part is held unenforceable, it will be limited as far as needed and the rest continues." },
+    { t: "p", text: "10.1 Do not deliberately bypass the Studio on an active Work Order. During the engagement and for 12 months after your last affected Work Order ends, do not misuse confidential contacts, briefs or pricing to divert that Client’s work. Clause 9 continues independently. This does not prevent lawful work or general marketing." },
+    { t: "p", text: "10.2 Forward direct approaches about Studio projects to the Studio within 24 hours. An unsolicited approach alone is not a breach. Existing independent clients and unrelated work remain open. Record existing relationships in the onboarding profile or a dated written list acknowledged by both parties before taking an affected assignment. Limit disclosure to information you may share." },
+    { t: "p", text: "10.3 These protections apply only to the extent permitted by law. A general advertisement, an independently obtained opportunity or accepting work without diversion or misuse after an Order ends is outside the restriction." },
     { t: "p", text: "10.4 While a Work Order is active, the Freelancer must not (a) contact a Client about the project, price, payment or future work unless the Studio has asked them to; (b) offer a Client a discount or a separate deal; or (c) accept any payment or other benefit from a Client for Studio work. This is a serious breach and the Studio may act on it at once under Clause 16.2. A Client’s approach that the Freelancer did not encourage is not a breach if the Freelancer tells the Studio within 24 hours, as Clause 10.2 requires." },
 
     { t: "h", text: "11. Portfolio and Showreel Use" },
-    { t: "p", text: "11.1 The Freelancer may show Studio or Client work in a portfolio, showreel, website or social post only if (a) the Studio has approved it in writing and (b) the work has been publicly released by the Studio or the Client." },
-    { t: "p", text: "11.2 Approved work must be credited as “Work done for Heimer Studios”. Unreleased work and Confidential Information may never be shown. The Studio can withdraw approval if a Client objects, and the Freelancer will remove the work within 48 hours." },
+    { t: "p", text: "11.1 For Client work, wait until the Client releases it publicly. Obtain written Client and Studio permission for the exact cut, channel and credit before posting. A private Order or third-party restriction takes priority. For Studio-only work follow its separate release and written permissions." },
+    { t: "p", text: "11.2 Credit approved work as “Work done for Heimer Studios” unless another credit was agreed. Never disclose confidential information. Remove the work within 48 hours of notice if permission is withdrawn." },
     { t: "p", text: "11.3 The Freelancer may give the Studio permission to showcase their best work on its website piece by piece. The Studio will not do so without that permission, and will identify the Freelancer only by their public username (given in the onboarding profile), never by their real name. For the Studio’s own short films and internal work, the Studio will credit the Freelancer and mention their name and role." },
 
     { t: "h", text: "12. Studio Software and Products" },
-    { t: "p", text: "12.1 The Studio’s software, Blender addons and tools are developed only by the Studio’s owners. Freelancers have no role in development, no access to source code and no right or claim in any such product." },
+    { t: "p", text: "12.1 This restriction concerns the Studio’s own products, not Client web builds under a Work Order. The Studio’s software, Blender addons and tools are developed only by the Studio’s owners. Freelancers have no role in development, no access to source code and no right or claim in any such product." },
     { t: "p", text: "12.2 Any feedback or ideas the Freelancer gives about these products are assigned to the Studio without payment. The Freelancer will not use Confidential Information to build a competing product." },
 
     { t: "h", text: "13. Optional Unpaid Short Film Programme" },
@@ -139,21 +142,21 @@ export const AGREEMENT: Doc = {
     { t: "p", text: "15.2 Where Client Materials contain personal data (such as faces or voices), the Freelancer will treat it as confidential and use it only as instructed." },
 
     { t: "h", text: "16. Term and Termination" },
-    { t: "p", text: "16.1 This Agreement continues until terminated. Either side may end it on 7 days’ written notice (a Slack or email message is enough). Active Work Orders continue unless both sides agree otherwise." },
+    { t: "p", text: "16.1 Either party may end the agreement with 7 days’ written notice. Accepted Work Orders continue unless agreed otherwise or ended under Clauses 5, 16.2 or Payment Policy Section 7. The Studio will identify any cancelled Order and its stop date in writing. Stop new work then, secure the handover and record the stage reached." },
     { t: "p", text: "16.2 The Studio may end this Agreement or any Work Order immediately, by written notice (a Slack or email message is enough), for breach of Clauses 8 to 12 (including direct dealing with a Client under Clause 10.4), misrepresentation, infringement, misconduct or repeated missed deadlines. If the Studio suspects such a breach, it may suspend the Freelancer’s access to project files and Studio channels at once while it checks, and will tell the Freelancer the reason in writing within 2 working days." },
-    { t: "p", text: "16.3 On ending, the Freelancer hands over all work-in-progress and Client Materials, and the Studio pays for delivered and accepted work, or for the usable portion assessed under Clause 5.4, adjusted under Clause 5. Clauses 5, 7 to 12, 17 and 18 continue after termination." },
+    { t: "p", text: "16.3 On ending, hand over all work in progress and Client Materials securely. For fault or withdrawal apply the usable-work assessment under Clause 5. For other cancellations apply Payment Policy Section 7. Clauses 5–12 and 15–20 and accrued payment rights continue as needed for the stated periods, payment, corrections and handover." },
 
     { t: "h", text: "17. Liability" },
-    { t: "p", text: "17.1 The Studio’s total liability to the Freelancer under a Work Order is limited to the unpaid fee for it, and neither side is liable for indirect loss." },
+    { t: "p", text: "17.1 Except for mandatory rights, fraud and wilful misconduct, the Studio’s liability to the Freelancer under a Work Order is limited to its unpaid fee and neither side is liable for indirect loss. Each side must promptly report claims and cooperate in defence and mitigation. No incident creates an automatic deduction. Only Payment Policy Section 8 adjustments apply." },
 
     { t: "h", text: "18. Governing Law and Disputes" },
-    { t: "p", text: "18.1 This Agreement is governed by the laws of India, including the Indian Contract Act, 1872 and the Copyright Act, 1957. The Parties will first try to resolve a dispute in good faith for 15 days after written notice. After that, the courts at Shamli, Uttar Pradesh, India have exclusive jurisdiction." },
+    { t: "p", text: "18.1 This Agreement is governed by the laws of India, including the Indian Contract Act, 1872 and the Copyright Act, 1957. The Parties will first try to resolve a dispute in good faith for 15 days after written notice. After that, the courts at Shamli, Uttar Pradesh, India have exclusive jurisdiction where competent, subject to mandatory forums and urgent protective relief." },
 
     { t: "h", text: "19. Electronic Acceptance and Stamping" },
-    { t: "p", text: "19.1 This Agreement may be accepted and signed electronically, and electronic records and signatures are valid under the Information Technology Act, 2000. The Freelancer agrees to accept and sign through the secure onboarding link the Studio provides, by ticking the acceptance boxes and typing their full name, so that the assignment in Clause 7 is in signed writing. The Studio will arrange stamping as required by the stamp law applicable in Uttar Pradesh." },
+    { t: "p", text: "19.1 The Freelancer may record acceptance through the onboarding link. Keep the accepted versions, name, date, Work Orders, amendments and payment evidence. Identify works, versions, rights, territory, term and consideration in the signed record. Each assigning rights holder or authorised agent signs the assignment on paper or by a legally effective electronic method. A typed name alone does not replace a required signature. The Studio arranges applicable stamping." },
 
     { t: "h", text: "20. General" },
-    { t: "p", text: "20.1 This Agreement, the Freelancer Payment Policy and each Work Order are the entire agreement on their subject and replace earlier understandings. Changes must be in writing. The Freelancer may not assign or subcontract work without written consent. If any provision is invalid, the rest remains in force." },
+    { t: "p", text: "20.1 Both parties must agree changes in writing. Specific signed amendments prevail, then the accepted Work Order for its scope, fee and timing, then the Payment Policy for money and this Agreement for other matters. Preserve mandatory law and express Client protections. The Freelancer may not assign or subcontract work without written consent. If a provision is invalid the remainder still applies." },
     { t: "p", text: "20.2 The Freelancer confirms that they have read and understood this Agreement and have had the chance to take independent advice." },
     { t: "p", text: "20.3 Wherever this Agreement or the Payment Policy asks for written notice or a written message, a message on Slack or Notion, or an email, is enough. Emails to the Studio go to contact.heimer.studios@gmail.com, and emails to the Freelancer go to the address given in the onboarding profile." },
 
@@ -183,14 +186,14 @@ export const AGREEMENT: Doc = {
         "Revisions. You make the included revision rounds.",
         "Delivery. You send final renders and organised project files.",
         "Payment. You are paid as per the Payment Policy.",
-        "Credit. Released work can go into your portfolio after approval.",
+        "Credit. Follow Clause 11 for release and written permission from both the Client and the Studio.",
       ],
     },
     { t: "h", text: "4.3 Communication rules" },
     {
       t: "ul",
       items: [
-        "Check Slack at least once every 6 hours during an active project.",
+        "Agree check-in hours in the Work Order and check Slack at least every 6 hours during agreed availability. No continuous on-call duty is assumed.",
         "Report problems early. A late warning is better than silence.",
         "Do not contact Clients directly unless the Studio asks you to.",
         "Use Slack and Notion for deadlines and progress, and Discord for live chat and streaming.",
@@ -201,9 +204,9 @@ export const AGREEMENT: Doc = {
       t: "ul",
       items: [
         "Name files clearly with project, version and date.",
-        "Keep project files organised, with all textures, footage and linked libraries included.",
+        "Include all permitted linked files and provide licence records and approved alternatives for restricted assets.",
         "Deliver both the final render and the native project files unless the Work Order says otherwise.",
-        "Keep backups until the Studio confirms final acceptance.",
+        "Keep secure backups through handover subject to Clause 9.3. The Studio retains the agreed correction copy.",
       ],
     },
     { t: "h", text: "4.5 Quality" },
@@ -215,7 +218,7 @@ export const AGREEMENT: Doc = {
     { t: "h", text: "4.8 Credits and growth" },
     { t: "p", text: "With your permission, we may showcase your best work on our website and social media, and we will show only your work and skill, never your real name. In the Studio’s own short films and internal work, you get full credit with your name and role. Freelancers who deliver well and on time may be invited to a core group with first access to new projects. This is an intention, not a promise." },
     { t: "h", text: "4.9 Short film programme" },
-    { t: "p", text: "The Studio’s own short film is optional, unpaid and credit-based. Joining gets you end-credits and social tags, and you can use it in your showreel after release. The Studio owns the film. It needs a separate signed agreement." },
+    { t: "p", text: "The optional unpaid short film requires a separate signed agreement on rights, credit, release and permitted showreel use. An expression of interest is not consent to unpaid work." },
     { t: "h", text: "4.10 Studio software" },
     { t: "p", text: "The Studio will also build and sell its own Blender addons and creative tools. Only the Studio’s owners work on these. They are not freelancer projects." },
     { t: "h", text: "4.11 Code of conduct" },
@@ -240,17 +243,17 @@ export const AGREEMENT: Doc = {
 export const PAYMENT: Doc = {
   id: "payment",
   title: "Freelancer Payment Policy",
-  subtitle: "Version 1.1 · Forms part of the Freelancer Onboarding Agreement",
+  subtitle: "Version 1.2 · Forms part of the Freelancer Onboarding Agreement",
   blocks: [
     { t: "h", text: "1. The Simple Version" },
     {
       t: "ul",
       items: [
-        "The Client pays the Studio. The Studio keeps a share, and you receive the rest.",
+        "The Client pays the Studio. The Studio keeps a share and the freelancer pool receives the balance, split by role on team jobs.",
         "The Studio’s share depends on the size of the project, using the slabs in Section 3.",
         "You see your exact payout in rupees in the Work Order before you accept any project.",
-        "You are paid into your own bank account or UPI within 7 days after the later of Final Acceptance of your work and the Studio receiving the Client’s payment for it (Section 6).",
-        "The Studio’s own short film is unpaid and is covered by its own agreement.",
+        "The balance is normally due within 7 days after both Final Acceptance and Client payment. Section 6 covers advances, part payments and mandatory deadlines. Section 7 governs cancellations.",
+        "The optional short film requires its own signed agreement. Other internal work follows Section 12.",
       ],
     },
 
@@ -258,16 +261,16 @@ export const PAYMENT: Doc = {
     {
       t: "ul",
       items: [
-        "Project Value: the amount agreed with the Client for the project, excluding GST.",
+        "Project Value is the agreed Client service fee excluding GST and approved at-cost reimbursements. Combine all packages in a single project once. Use each retainer month as a separate project, combining that month’s services and approved additions once. Do not re-count carried work, unrelated projects or a buyout for unused future capacity.",
         "Studio Share: the part of the Project Value the Studio keeps.",
-        "Freelancer Pool: the Project Value minus the Studio Share. On a team project, the Work Order divides it between the freelancers.",
-        "Final Acceptance: the Studio confirms in writing, or the Client approves, your final delivery. The Studio will confirm or send feedback within 3 working days of delivery.",
-        "Client Payment Received: the Client’s money has reached the Studio’s bank account in cleared funds.",
+        "Freelancer Pool: the Project Value minus the Studio Share. On a team project the Studio allocates it between the freelancers and records each share.",
+        "Final Acceptance occurs when the Studio confirms final work in writing or the Client approves the final version, including deemed final approval under the Client Order. Earlier draft sign-off never suffices. Within 3 Working Days of delivery the Studio confirms acceptance or gives specific feedback. Covered technical corrections do not reopen accepted amounts.",
+        "Client Payment Received means cleared service fees credited to the Studio for that job or month, including lawful Client TDS evidenced by a deduction statement pending the certificate. Count a verified withholding once. Exclude GST and at-cost expenses. The Studio reconciles tax evidence without reducing the agreed freelancer payout for a Client shortfall.",
       ],
     },
 
     { t: "h", text: "3. Studio Share Slabs" },
-    { t: "p", text: "The Studio Share is worked out in slabs, like income-tax slabs. Each portion of the Project Value has its own rate, so a bigger project never pays you less than a smaller one. The slabs are applied once, to the whole Project Value, even when several freelancers share the Freelancer Pool." },
+    { t: "p", text: "The Studio Share is worked out in slabs, like income-tax slabs. Each portion of the Project Value has its own rate, so a bigger project increases the total pool. The slabs are applied once, to the whole Project Value, even when several freelancers share the Freelancer Pool." },
     {
       t: "table",
       head: ["Portion of Project Value", "Studio Share", "Freelancer Pool"],
@@ -290,13 +293,14 @@ export const PAYMENT: Doc = {
         ["₹40,000", "₹14,500", "₹25,500", "36.25%"],
       ],
     },
-    { t: "p", text: "If the Studio later gives the Client a discount, the Studio bears it. Your payout stays as written in the Work Order." },
+    { t: "p", text: "A later Studio discount does not reduce the agreed freelancer amount. Keep accepted allocations when the scope grows and record any additions before extra work. Rush, revision, restart and other approved service charges enter the same fee base once. State the share for the affected Freelancer and any extra costs in the revised Work Order. The Studio funds any goodwill work it authorises without billing the Client." },
+    { t: "p", text: "Monthly example. A ₹20,000 monthly retainer yields a pool of ₹13,500 each month, or ₹40,500 over three complete paid months before team allocation and individual deductions. Never apply the slabs to the three-month total." },
 
     { t: "h", text: "4. What the Studio Share Covers" },
     { t: "p", text: "The Studio Share pays for finding and winning the Client, briefs and Client communication, project management and reviews, quality control, software and tool costs, bank and payment fees, the Studio’s tax and compliance costs, and the cost of chasing Clients who pay late. Apart from the items in Section 8, nothing else is taken out of your payout." },
 
     { t: "h", text: "5. Team Projects" },
-    { t: "p", text: "When several freelancers work on one project, the Work Order lists each person’s role and rupee amount." },
+    { t: "p", text: "For team projects, the Studio keeps a private allocation record. Each person receives their own role and exact amount." },
     {
       t: "ul",
       items: [
@@ -310,28 +314,30 @@ export const PAYMENT: Doc = {
     {
       t: "ul",
       items: [
-        "Project Value below ₹10,000: one payment within 7 days after the later of Final Acceptance and Client Payment Received for the full project.",
-        "Project Value of ₹10,000 or more: 30% of your payout within 3 working days after the later of kick-off and Client Payment Received for the Client’s advance. The balance is paid within 7 days after the later of Final Acceptance and Client Payment Received for the Client’s final payment.",
-        "If the Client pays only part of what is due, you receive your proportionate share of each amount the Studio receives, within 7 days of receiving it, until your payout is complete. Any amount already paid to you counts towards your payout.",
-        "The Studio will chase the Client and will tell you on request whether the Client’s payment has arrived. If more than 30 days pass after Final Acceptance without the Client’s full payment, the Studio will send you a written status update every 7 days until it is settled.",
+        "Legal priority. Client payment is a condition of ordinary payout only where lawful. Every mandatory payment deadline, interest right and statutory remedy prevails over this Policy, including Sections 6 and 7, and any Work Order or general dispute clause. Record supplier status and supply, acceptance and objection dates. Where the MSMED Act applies, pay by its statutory deadline regardless of Client receipts. A written payment period cannot exceed 45 days from statutory acceptance or deemed acceptance. Without an agreed written period, pay before the statutory appointed day. Do not extend a deadline by delaying internal review.",
+        "Below ₹10,000 of Project Value, pay once within 7 calendar days after the later of Final Acceptance and full Client payment for the project or month, subject to the partial-default rule below.",
+        "At ₹10,000 or more, pay 30% of the agreed freelancer amount within 3 Working Days after both confirmed kick-off and receipt of the Client advance for that project or month. Pay the balance within 7 calendar days after both Final Acceptance and full Client payment for that period. Prepayment alone does not make all work complete.",
+        "Scheduled Client instalments are not partial default. If the final invoice is overdue after Final Acceptance, pay the cumulative share within 7 days of the later of acceptance and default, then within 7 days of each further receipt. Multiply the agreed payout by cleared service fees divided by Project Value, capped at 100%, then subtract prior payouts once. Pay only a positive difference. Delay or default never requires return of a protected advance.",
+        "The Studio follows up overdue amounts and supplies a receipt and payout statement on request. If unpaid 30 days after Final Acceptance, send written updates every 7 days until resolved. Where permitted, the unpaid balance waits for the Client’s payment. No blanket 30-day payment guarantee applies. Pay undisputed amounts when due.",
         "An advance already paid to you is not taken back because the Client pays late or defaults. It is adjusted only if the work is not delivered, under Section 8.",
         "Payment is in INR, by bank transfer or UPI, to an account in your own name.",
       ],
     },
 
     { t: "h", text: "7. Cancellations and Scope Changes" },
-    { t: "p", text: "If the Client or the Studio cancels a project for a reason that is not your fault, you are paid for the work done:" },
+    { t: "p", text: "On no-fault cancellation the Studio confirms the stop date, stage and files in writing. Use the following percentage of your agreed fee for the affected project or month. Before confirmed kick-off no stage fee is earned. Pay separately authorised preparation at its agreed rate. A Client invoice and an editor payout have different bases." },
     {
       t: "table",
       head: ["Stage when the project is cancelled", "Your payout"],
       rows: [
-        ["After kick-off, before the first draft", "25%"],
-        ["After the first draft, before final delivery", "60%"],
-        ["After final delivery", "100%"],
+        ["After kick-off, before the first draft is shared", "25%, subject to the protected advance"],
+        ["First draft shared, before final approval or delivery", "60%"],
+        ["After final approval or final delivery", "100%"],
       ],
     },
     { t: "p", text: "This table does not apply if you cancel or withdraw from a project yourself, or if the Studio ends a Work Order for your breach. In those cases Clauses 5 and 16 of the Agreement apply." },
-    { t: "p", text: "Cancellation payouts are paid within 7 days after the cancellation is confirmed in writing. If the Client is the one cancelling and has not yet paid for the work done, the Studio pays you within 7 days after it receives that payment. An advance already paid to you is not taken back because of a cancellation that is not your fault." },
+    { t: "p", text: "For no-fault cancellation, the total due is the higher of the stage amount and the protected advance already paid. Credit payments once. With ₹13,500 agreed and a ₹4,050 advance, the early-stage amount is ₹3,375. The editor keeps ₹4,050 with no additional payout or clawback." },
+    { t: "p", text: "For Studio cancellation, settle the unpaid amount within 7 calendar days of written cancellation. For Client cancellation, pay within 7 days of the later of written confirmation and receipt of the applicable Client cancellation amount, subject to Section 6’s legal priority. Credit funds already held. Allocate partial receipts proportionately against the agreed cancellation amount, deduct prior payouts once and report outstanding amounts every 7 days after day 30. Do not treat an unallocated client refund as freelancer fault." },
     { t: "p", text: "If the scope grows, the Studio will send a new or revised Work Order with a new amount before you do the extra work. Revision rounds beyond those in the Work Order are paid at the per-round rate written in the Work Order, or as agreed in writing before you start the extra round. The Studio will not ask for an extra round without confirming the rate." },
 
     { t: "h", text: "8. Adjustments and Deductions" },
@@ -375,7 +381,7 @@ export const PAYMENT: Doc = {
     {
       t: "ul",
       items: [
-        "Short film and Studio own project: unpaid and voluntary, and covered by a separate agreement.",
+        "Only the optional short film under a separate signed collaboration agreement is unpaid under this programme. Other internal creative work requires its own written scope, fee and payment date and does not depend on Client receipts.",
         "Studio software: the Studio’s software and addons are not freelancer projects and carry no payout.",
         "Changes to this Policy: the Studio will give 15 days’ written notice. A change applies only to Work Orders issued after it. Accepted Work Orders keep their figures.",
         "After registration: payments will come from the registered entity’s business account, and this Policy continues.",
@@ -388,9 +394,9 @@ export const PAYMENT: Doc = {
       t: "ul",
       items: [
         "Will I know my payout before I start? Yes. It is in the Work Order in rupees.",
-        "Why does the Studio Share rise on bigger projects? Larger projects need more Client management, more reviews and carry more risk. Because the rates apply by slab, you always earn more on a bigger project.",
+        "Why does the Studio Share rise on bigger projects? Larger projects need more Client management, more reviews and carry more risk. Slabs increase the overall pool. Your individual share depends on the agreed team allocation.",
         "Do I need a GST number? Only if you are required to register, or choose to. If not, mention that on your invoice.",
-        "What if the Client pays late? You are paid within 7 days after the Studio receives the Client’s payment (and after Final Acceptance). On projects of ₹10,000 or more your 30% advance does not wait for the final payment. The Studio will chase the Client and keep you updated.",
+        "If the Client pays late, the unpaid balance usually waits for collection. The advance, overdue part payments and earlier mandatory deadlines follow Section 6. Cancellations follow Section 7.",
       ],
     },
   ],

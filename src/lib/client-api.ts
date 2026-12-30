@@ -22,12 +22,15 @@ export type ClientSubmission = {
   generativeAi: "Allowed" | "Not allowed"
   portfolioUse: "Allowed" | "Not allowed"
   specialRequests: string
+  revisionRounds: number
+  extraRate: string
   // short-term only
   projectName: string
   deliverables: string
   deliveryDate: string
-  revisionRounds: number
   // long-term only
+  turnaround: string
+  responseTime: string
   brandName: string
   monthlyScope: string
   minTermMonths: number

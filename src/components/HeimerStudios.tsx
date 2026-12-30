@@ -513,7 +513,7 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
       {showcase && <Showcase grid={grid(false, galleries[showcase]?.length ?? 0)} items={galleries[showcase] ?? []} title={showcase} onClose={closeShowcase} />}
       {enqOpen && !pricingOpen && <EnquiryModal picked={[]} onRemove={() => {}} onClose={closeEnq} email={EMAIL} />}
       {pricingOpen && <PricingPage catalog={catalog} email={EMAIL} onClose={closePricing} />}
-      {agreementOpen && <ClientAgreement onClose={closeAgreement} />}
+      {agreementOpen && <ClientAgreement catalog={catalog} onClose={closeAgreement} />}
       {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
       {/* 4 — featured work: everything in one grid */}

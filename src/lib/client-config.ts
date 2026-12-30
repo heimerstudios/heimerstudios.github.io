@@ -11,4 +11,4 @@
  */
 export const CLIENT_API_URL = ""
 
-export const CLIENT_TERMS_VERSION = "1.0"
+export const CLIENT_TERMS_VERSION = "1.1"

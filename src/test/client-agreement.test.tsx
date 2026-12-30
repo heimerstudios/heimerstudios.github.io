@@ -13,6 +13,8 @@ let signing = true
 vi.mock("@/lib/client-api", () => ({ clientApiConfigured: () => signing, submitClientAgreement: (...a: unknown[]) => submit(...a) }))
 
 import ClientAgreement from "@/components/ClientAgreement"
+import { COMMON_TERMS, SHORT_TERMS, LONG_TERMS } from "@/components/client-terms"
+import { site } from "@/content/catalog"
 
 let host: HTMLDivElement
 let root: Root
@@ -196,6 +198,45 @@ describe("Client Service Agreement page", () => {
     }
   })
 
+  it("displays edited package prices and accepts the ₹400 short-form rate", () => {
+    signing = false
+    const draft = structuredClone(site)
+    draft.pricing[0]!.tiers[1]!.amount = "₹1,135"
+    act(() => root.render(<ClientAgreement catalog={draft} onClose={() => {}} />))
+    expect(host.querySelectorAll(".hs-ca-rates dd")).toHaveLength(15)
+    expect(host.querySelector(".hs-ca-rates")?.textContent).toContain("₹1,135/min")
+    expect(host.querySelector(".hs-ca-rates")?.textContent).toContain("₹2,000–5,000/month")
+    click(radio(/short-term project/i))
+    type(/project fee/i, "400")
+    expect(all(".hs-ca-sched td").map(el => el.textContent).filter(t => t === "₹200")).toHaveLength(2)
+    expect(host.querySelector('[type="submit"]')).toBeNull()
+  })
+
+  it("retains quoted retainer rounds, service levels and web development", async () => {
+    submit.mockResolvedValue({ ok: true, data: { ref: "CSA-TEST" } })
+    mount()
+    click(radio(/short-term project/i))
+    fillShortProject()
+    click(radio(/long-term retainer/i))
+    click(button(/^Web Development$/i))
+    type(/brand or business name/i, "Acme")
+    type(/what you need each month/i, "Website maintenance and marketing")
+    type(/revision rounds/i, "3")
+    type(/extra round or overage/i, "₹900 per page")
+    type(/turnaround by deliverable/i, "2 days")
+    type(/^response time/i, "4 hours")
+    type(/monthly fee/i, "20000")
+    type(/e-signature/i, "Riya Sharma")
+    type(/designation/i, "Director")
+    tickBoth()
+    click(button(/sign & send/i))
+    await flush()
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({
+      revisionRounds: 3, extraRate: "₹900 per page", turnaround: "2 days", responseTime: "4 hours",
+      services: expect.arrayContaining(["Web Development"]), fee: 20000, engagement: "long",
+    }))
+  })
+
   it("keeps quoted fees separate and clears signatures when the plan changes", () => {
     mount()
     click(radio(/short-term project/i))
@@ -228,7 +269,7 @@ describe("Client Service Agreement page", () => {
   it("never inflates decimal quotes or previews out-of-range fees", () => {
     mount()
     click(radio(/short-term project/i))
-    for (const invalid of ["499", "12,000.50", "-10000", "1200,000", "10000001", "1234567890"]) {
+    for (const invalid of ["399", "12,000.50", "-10000", "1200,000", "10000001", "1234567890"]) {
       type(/project fee/i, invalid)
       expect(field(/project fee/i).value).toBe(invalid)
       expect(host.querySelector(".hs-ca-sched")).toBeNull()
@@ -246,5 +287,31 @@ describe("Client Service Agreement page", () => {
     act(() => { selected().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" })) })
     expect(selected().id).toBe("ca-tab-key")
     expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe(selected().id)
+  })
+  it("exposes every client clause and keeps the quote while searching across documents", () => {
+    signing = false
+    mount()
+    click(radio(/short-term project/i))
+    type(/project fee/i, "15000")
+    click(button(/Larger text/))
+    for (const doc of [COMMON_TERMS, SHORT_TERMS, LONG_TERMS]) {
+      click(host.querySelector<HTMLElement>("#ca-tab-" + doc.id)!)
+      click(button(/Expand all/))
+      const article = host.querySelector(".hs-paper")!
+      expect(article.querySelectorAll(".hs-chapter-body[hidden]")).toHaveLength(0)
+      for (const b of doc.blocks) {
+        const values = b.t === "table" ? [...b.head, ...b.rows.flat()] : b.t === "ul" ? b.items : [b.text]
+        for (const value of values) expect(article.textContent).toContain(value)
+      }
+      const search = host.querySelector<HTMLInputElement>('input[type=search]')!
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "payment")
+        search.dispatchEvent(new Event("input", { bubbles: true }))
+      })
+      expect(article.querySelector("mark")?.textContent).toMatch(/payment/i)
+      expect(host.querySelector(".hs-reading-large")).toBeTruthy()
+    }
+    expect(field(/project fee/i).value).toBe("15000")
+    expect(submit).not.toHaveBeenCalled()
   })
 })

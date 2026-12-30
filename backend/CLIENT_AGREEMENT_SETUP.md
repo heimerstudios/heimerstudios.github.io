@@ -1,6 +1,8 @@
 # Client Service Agreement: backend setup (about 10 minutes, one time)
 
-The page on the site (`/#client-agreement`) sends each signed order to a small Google Apps Script web app. It saves the order in
+Online signing is disabled. Use the dated order and email workflow. For a future activation, configure the `HOLIDAYS_IST` Script Property with the agreed holiday dates in `YYYY-MM-DD` format, separated by commas, including dates in the next year. Share this calendar with each order. Match `CLIENT_TERMS_VERSION_` to the site version before accepting submissions. Archive the signed versions and obtain any required assignment signatures separately.
+
+When enabled, the page on the site (`/#client-agreement`) sends each signed order to a small Google Apps Script web app. It saves the order in
 a Google Sheet, emails the studio inbox a private review link, and emails the client a confirmation. This is a **separate**
 Apps Script project from the freelancer hiring one, so nothing there changes.
 
@@ -32,12 +34,12 @@ If you change `ClientAgreement.gs` later, use **Deploy > Manage deployments > Ed
 
 ## What happens after the client signs
 1. You get an email "New client order CSA-...". Check the fee against your quote, then press **Review and accept**.
-2. **Accept** emails the client the advance amount, your payment details and the due date (3 Working Days, Sundays skipped).
-3. When the money arrives, open the same link again and press **Advance received**. The client is told work starts.
+2. **Accept** emails the client the advance amount, your payment details and the due date (3 Working Days, excluding Sundays and dates in HOLIDAYS_IST).
+3. When the money arrives, open the same link again and press **Advance received**. Confirm the booked date, required files, access and advance before starting.
 4. If the window passes unpaid, you get an email the next morning. You can mark the order **Lapsed** (the client is told).
 
 Keep the review links private. Anyone with one can accept or decline that order. To invalidate every old link, change the `ADMIN_KEY` script property.
 
 ## Keeping things in sync
-- Agreement text: `src/components/client-terms.ts` (bump `CLIENT_TERMS_VERSION` in `src/lib/client-config.ts` when you change it).
+- Agreement text: `src/components/client-terms.ts` (bump `CLIENT_TERMS_VERSION` in `src/lib/client-config.ts` and `CLIENT_TERMS_VERSION_` in the script when you change it).
 - Payment slabs: `src/lib/client-schedule.ts` and `scheduleFor_()` in `ClientAgreement.gs` must always match Clause 5.1.

@@ -1,5 +1,7 @@
 import * as React from "react"
-import { AGREEMENT, PAYMENT, HIGHLIGHTS, type Block, type Doc } from "./legal-terms"
+import { AGREEMENT, PAYMENT, HIGHLIGHTS } from "./legal-terms"
+import { AgreementReader } from "./AgreementReader"
+import { ScrambleText } from "./ScrambleText"
 import { ROLES, TERMS_VERSION } from "@/lib/hire-config"
 import {
   acceptTerms,
@@ -34,17 +36,21 @@ type ApplyKey = "fullName" | "email" | "age" | "role" | "portfolio" | "social"
 type ProfileKey = "phone" | "cityState" | "skills" | "years" | "publicUsername" | "availability" | "shortFilm"
 type Errors<K extends string> = Partial<Record<K, string>>
 
-function Field(props: { id: string; label: string; error?: string | undefined; hint?: string | undefined; optional?: boolean | undefined; children: React.ReactNode }) {
+function Field(props: { id: string; label: string; error?: string | undefined; hint?: string | undefined; optional?: boolean | undefined; className?: string | undefined; children: React.ReactNode }) {
+  const description = props.error || props.hint ? props.id + "-help" : undefined
+  const field = React.isValidElement<{ id?: string; "aria-describedby"?: string | undefined; "aria-invalid"?: boolean }>(props.children) && props.children.props.id === props.id
+    ? React.cloneElement(props.children, { "aria-describedby": description, "aria-invalid": !!props.error })
+    : props.children
   return (
-    <div className={"hs-hire-field" + (props.error ? " hs-hire-bad" : "")}>
+    <div className={"hs-hire-field" + (props.error ? " hs-hire-bad" : "") + (props.className ? " " + props.className : "")}>
       <label htmlFor={props.id}>
         {props.label}
         {props.optional && <em> · optional</em>}
       </label>
-      {props.children}
-      {props.hint && !props.error && <small>{props.hint}</small>}
+      {field}
+      {props.hint && !props.error && <small id={description}>{props.hint}</small>}
       {props.error && (
-        <small className="hs-hire-err" role="alert">
+        <small id={description} className="hs-hire-err" role="alert">
           ✕ {props.error}
         </small>
       )}
@@ -52,47 +58,43 @@ function Field(props: { id: string; label: string; error?: string | undefined; h
   )
 }
 
-function Reader({ doc }: { doc: Doc }) {
-  return (
-    <article className="hs-hire-doc">
-      <h4>{doc.title}</h4>
-      <p className="hs-hire-docsub">{doc.subtitle}</p>
-      {doc.blocks.map((b: Block, i) => {
-        if (b.t === "h") return <h5 key={i}>{b.text}</h5>
-        if (b.t === "p") return <p key={i}>{b.text}</p>
-        if (b.t === "ul")
-          return (
-            <ul key={i}>
-              {b.items.map((it, j) => (
-                <li key={j}>{it}</li>
-              ))}
-            </ul>
-          )
-        return (
-          <div className="hs-hire-tablewrap" key={i}>
-            <table>
-              <thead>
-                <tr>
-                  {b.head.map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {b.rows.map((r, ri) => (
-                  <tr key={ri}>
-                    {r.map((c, ci) => (
-                      <td key={ci}>{c}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      })}
-    </article>
-  )
+// Back keeps the current in-memory draft. Only the final step sends data.
+function FlowActions({ second, back, busy, submit }: {
+  second: boolean; back: () => void; busy: boolean; submit: string
+}) {
+  return <div className="hs-flow-actions">
+    {second
+      ? <button type="button" className="hs-hire-ghost" onClick={back} disabled={busy}>← Back</button>
+      : <span>Step 1 of 2</span>}
+    <button type="submit" className="hs-hire-primary" disabled={busy}>
+      {busy ? "Saving…" : second ? submit : "Continue →"}
+    </button>
+  </div>
+}
+
+function focusProblem(form: HTMLFormElement) {
+  requestAnimationFrame(() => {
+    const field = form.querySelector<HTMLElement>(".hs-hire-bad input, .hs-hire-bad select, .hs-hire-bad textarea")
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView?.({ block: "center" })
+  })
+}
+
+function StepHeader({ text, intro }: { text: string; intro: string }) {
+  const title = React.useRef<HTMLHeadingElement>(null)
+  React.useLayoutEffect(() => {
+    const box = title.current?.closest(".hs-flow-scroll")
+    if (box) box.scrollTop = 0
+    title.current?.focus({ preventScroll: true })
+  }, [text])
+  return <div className="hs-flow-head">
+    <h3 className="hs-hire-h" tabIndex={-1} ref={title} aria-label={text}>
+      {text.split(" ").map((word, i) => <React.Fragment key={word + i}>
+        {i > 0 && " "}<ScrambleText text={word.toUpperCase()} reveal="intro" duration={850 + i * 70} />
+      </React.Fragment>)}
+    </h3>
+    <p className="hs-hire-lead">{intro}</p>
+  </div>
 }
 
 function Steps({ at }: { at: 1 | 2 | 3 }) {
@@ -118,14 +120,14 @@ function ApplyForm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = React.useState(false)
   const [serverError, setServerError] = React.useState("")
   const [done, setDone] = React.useState(false)
-
+  const [work, setWork] = React.useState(false)
   const check = React.useCallback((x: typeof v): Errors<ApplyKey> => {
     const e: Errors<ApplyKey> = {}
     if (x.fullName.trim().length < 2) e.fullName = "Please enter your full name."
     if (!EMAIL_RE.test(x.email.trim())) e.email = "Enter a valid email address."
     const age = Number(x.age)
     if (x.age.trim() === "" || !Number.isFinite(age) || !Number.isInteger(age)) e.age = "Enter your age as a whole number."
-    else if (age < 18) e.age = "You must be 18 or older. Applicants need to be adults to enter a contract under Indian law."
+    else if (age < 18) e.age = "Applicants must be at least 18."
     else if (age > 100) e.age = "Please enter a valid age."
     if (!x.role) e.role = "Choose your primary role."
     if (!isUrl(x.portfolio)) e.portfolio = "Enter a valid link (Drive, YouTube, Behance, ArtStation…)."
@@ -136,18 +138,24 @@ function ApplyForm({ onClose }: { onClose: () => void }) {
   const set = (k: keyof typeof v) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const next = { ...v, [k]: ev.target.value }
     setV(next)
-    if (tried || k === "age") setErrors(check(next))
+    if (tried) setErrors(check(next))
   }
 
-  const underage = v.age.trim() !== "" && Number.isFinite(Number(v.age)) && Number(v.age) < 18
 
-  const submit = async (ev: React.FormEvent) => {
+  const submit = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     setTried(true)
     setServerError("")
     const e = check(v)
     setErrors(e)
-    if (Object.keys(e).length) return
+    if (busy) return
+    if (!work && !e.fullName && !e.email && !e.age) {
+      setTried(false)
+      setErrors({})
+      setWork(true)
+      return
+    }
+    if (Object.keys(e).length) { focusProblem(ev.currentTarget); return }
     setBusy(true)
     const r = await applyForWork({
       fullName: v.fullName.trim(),
@@ -167,28 +175,29 @@ function ApplyForm({ onClose }: { onClose: () => void }) {
     return (
       <div className="hs-hire-center">
         <div className="hs-hire-tick" aria-hidden="true">✓</div>
-        <h3 className="hs-hire-h">Application received!</h3>
-        <p>Our team will review your portfolio and email you soon.</p>
+        <StepHeader text="Application received" intro="Our team will review your portfolio and email you soon." />
         <p className="hs-hire-fine">Keep an eye on your inbox (and spam folder) for a mail from contact.heimer.studios@gmail.com.</p>
         <button type="button" className="hs-hire-primary" onClick={onClose}>Back to site</button>
       </div>
     )
 
   return (
-    <form onSubmit={submit} noValidate>
-      <h3 className="hs-hire-h">Get Hired</h3>
-      <p className="hs-hire-lead">Apply to join the Heimer Studios freelancer network. We review every portfolio and reply by email.</p>
-
+    <form onSubmit={submit} noValidate aria-busy={busy} data-dirty={Object.values(v).some(Boolean)}>
+      <StepHeader text={work ? "Your work" : "Get hired"} intro={work
+        ? "Choose your main role and share a portfolio our team can open."
+        : "Apply to the Heimer Studios freelancer network. We’ll send our decision by email."} />
       <div className="hs-hire-grid">
+        {!work ? <>
         <Field id="hh-name" label="Full name" error={errors.fullName}>
-          <input id="hh-name" autoComplete="name" value={v.fullName} onChange={set("fullName")} maxLength={80} required />
+          <input placeholder="First and last name" id="hh-name" autoComplete="name" value={v.fullName} onChange={set("fullName")} maxLength={80} required />
         </Field>
         <Field id="hh-email" label="Email address" error={errors.email}>
-          <input id="hh-email" type="email" autoComplete="email" value={v.email} onChange={set("email")} maxLength={120} required />
+          <input placeholder="you@example.com" id="hh-email" type="email" autoComplete="email" value={v.email} onChange={set("email")} maxLength={120} required />
         </Field>
         <Field id="hh-age" label="Age" error={errors.age} hint="You must be 18 or older to apply.">
-          <input id="hh-age" type="number" inputMode="numeric" min={0} max={100} value={v.age} onChange={set("age")} required />
+          <input id="hh-age" placeholder="Age in years" type="number" inputMode="numeric" min={0} max={100} value={v.age} onChange={set("age")} required />
         </Field>
+        </> : <>
         <Field id="hh-role" label="Primary role" error={errors.role}>
           <select id="hh-role" value={v.role} onChange={set("role")} required>
             <option value="">Select your role</option>
@@ -205,6 +214,7 @@ function ApplyForm({ onClose }: { onClose: () => void }) {
         <Field id="hh-social" label="Instagram / social handle" error={errors.social}>
           <input id="hh-social" placeholder="@yourhandle or profile link" value={v.social} onChange={set("social")} maxLength={200} required />
         </Field>
+        </>}
       </div>
 
       {/* honeypot: real people never see or fill this */}
@@ -213,20 +223,14 @@ function ApplyForm({ onClose }: { onClose: () => void }) {
         <input id="hh-web" tabIndex={-1} autoComplete="off" value={v.website} onChange={set("website")} />
       </div>
 
-      {underage && (
-        <p className="hs-hire-block" role="alert">
-          Applicants must be 18 or older. Under Indian law you need to be an adult to contract with the Studio, so we can&rsquo;t accept this application.
-        </p>
-      )}
       {serverError && (
         <p className="hs-hire-block" role="alert">
           {serverError}
         </p>
       )}
 
-      <button type="submit" className="hs-hire-primary" disabled={busy || underage}>
-        {busy ? "Sending…" : "Submit application"}
-      </button>
+      <FlowActions second={work} busy={busy} submit="Submit application"
+        back={() => { setErrors({}); setTried(false); setServerError(""); setWork(false) }} />
     </form>
   )
 }
@@ -309,25 +313,18 @@ function Terms({ token, name, onDone }: { token: string; name: string; onDone: (
   const [okPay, setOkPay] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [err, setErr] = React.useState("")
-  const [prog, setProg] = React.useState(0)
-  const readerRef = React.useRef<HTMLDivElement | null>(null)
-
-  const measure = React.useCallback(() => {
-    const el = readerRef.current
-    if (!el) return
-    const max = el.scrollHeight - el.clientHeight
-    setProg(max > 4 ? Math.min(1, el.scrollTop / max) : 1)
-  }, [])
-  React.useEffect(() => {
-    readerRef.current?.scrollTo({ top: 0 })
-    measure()
-  }, [tab, measure])
+  function read(id: TermsTab) {
+    setTab(id)
+    const button = document.getElementById("editor-tab-" + id)
+    button?.focus({ preventScroll: true })
+    button?.scrollIntoView?.({ block: "start" })
+  }
 
   const sigOk = sig.trim().length >= 2
   const ready = okAgr && okPay && sigOk
   const submit = async () => {
     setErr("")
-    if (!ready) return
+    if (!ready || busy) return
     setBusy(true)
     const r = await acceptTerms(token, sig.trim())
     setBusy(false)
@@ -335,87 +332,45 @@ function Terms({ token, name, onDone }: { token: string; name: string; onDone: (
     else setErr(r.error)
   }
 
-  const tabs: { id: TermsTab; label: string; ok?: boolean }[] = [
-    { id: "key", label: "Key points" },
-    { id: "agreement", label: "Onboarding Agreement", ok: okAgr },
-    { id: "payment", label: "Payment Policy", ok: okPay },
-  ]
-
   return (
-    <div className="hs-hire-terms">
+    <div className="hs-hire-terms" aria-busy={busy} data-dirty={!!sig || okAgr || okPay}>
       <Steps at={1} />
-      <h3 className="hs-hire-h">Welcome to Heimer Studios, {name}!</h3>
-      <p className="hs-hire-lead">Read both documents, tick the box for each to accept, then sign with your name.</p>
-
-      <div className="hs-hire-tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "hs-on" : ""} onClick={() => setTab(t.id)}>
-            {t.label}
-            {t.ok ? " ✓" : ""}
-          </button>
-        ))}
-      </div>
-
-      <div className="hs-hire-readerwrap">
-        <div className="hs-hire-prog" aria-hidden="true">
-          <i style={{ width: Math.round(prog * 100) + "%" }} />
-        </div>
-        <div className="hs-hire-reader" ref={readerRef} onScroll={measure} tabIndex={0} aria-label={tab === "key" ? "Key points" : tab === "agreement" ? AGREEMENT.title : PAYMENT.title}>
-          {tab === "key" ? (
-            <div className="hs-hire-doc">
-              <h4>Key points</h4>
-              <p className="hs-hire-docsub">The short version. The full documents are in the next two tabs, and you accept each one below.</p>
-              <ul className="hs-hire-keys">
-                {HIGHLIGHTS.map((h) => (
-                  <li key={h.title}>
-                    <b>{h.title}</b>
-                    <span>{h.text}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="hs-hire-ghost" onClick={() => setTab("agreement")}>
-                Read the Agreement →
-              </button>
-            </div>
-          ) : (
-            <Reader doc={tab === "agreement" ? AGREEMENT : PAYMENT} />
-          )}
-        </div>
-      </div>
+      <StepHeader text="Studio agreement" intro={"Welcome, " + name + ". Review the agreement and payment policy before accepting."} />
+      <AgreementReader<TermsTab> prefix="editor" active={tab} select={setTab} version={TERMS_VERSION}
+        points={HIGHLIGHTS} tabs={[
+          { id: "key", label: "Key points" },
+          { id: "agreement", label: "Agreement", doc: AGREEMENT },
+          { id: "payment", label: "Payment policy", doc: PAYMENT },
+        ]} />
+      <h4 className="hs-flow-subhead">Confirm &amp; continue</h4>
 
       <div className="hs-hire-accept">
         <div className="hs-hire-checks">
-          <label className="hs-hire-check">
-            <input type="checkbox" checked={okAgr} onChange={(e) => setOkAgr(e.target.checked)} />
-            <span>
-              I am 18 or older, and I have read and accept the{" "}
-              <button type="button" className="hs-hire-link" onClick={() => setTab("agreement")}>
-                Freelancer Onboarding Agreement &amp; Studio Guidelines
-              </button>
-              .
-            </span>
-          </label>
-          <label className="hs-hire-check">
-            <input type="checkbox" checked={okPay} onChange={(e) => setOkPay(e.target.checked)} />
-            <span>
-              I have read and accept the{" "}
-              <button type="button" className="hs-hire-link" onClick={() => setTab("payment")}>
-                Freelancer Payment Policy
-              </button>
-              .
-            </span>
-          </label>
+          <div className="hs-flow-consent">
+            <label className="hs-hire-check">
+              <input type="checkbox" checked={okAgr} disabled={busy} onChange={e => setOkAgr(e.target.checked)} />
+              <span>I’m at least 18 and have read and accept the Freelancer Onboarding Agreement &amp; Studio Guidelines.</span>
+            </label>
+            <button type="button" className="hs-hire-link" onClick={() => read("agreement")}>Read agreement ↑</button>
+          </div>
+          <div className="hs-flow-consent">
+            <label className="hs-hire-check">
+              <input type="checkbox" checked={okPay} disabled={busy} onChange={e => setOkPay(e.target.checked)} />
+              <span>I have read and accept the Freelancer Payment Policy.</span>
+            </label>
+            <button type="button" className="hs-hire-link" onClick={() => read("payment")}>Read payment policy ↑</button>
+          </div>
         </div>
         <div className="hs-hire-sign">
-          <Field id="hh-sig" label="Type your full name as your e-signature">
-            <input id="hh-sig" autoComplete="name" value={sig} onChange={(e) => setSig(e.target.value)} maxLength={80} placeholder={name} />
+          <Field id="hh-sig" label="Full name for acceptance" hint="Tick both boxes and enter your full name.">
+            <input id="hh-sig" disabled={busy} autoComplete="name" value={sig} onChange={(e) => setSig(e.target.value)} maxLength={80} placeholder={name} />
           </Field>
           <button type="button" className="hs-hire-primary" disabled={!ready || busy} onClick={submit}>
             {busy ? "Saving…" : "Accept & continue"}
           </button>
         </div>
       </div>
-      <p className="hs-hire-fine">Version {TERMS_VERSION}. Your acceptance is recorded with the date and time.</p>
+      <p className="hs-hire-fine">We record your acceptance with the date and time. We arrange any additional signatures separately.</p>
       {err && (
         <p className="hs-hire-block" role="alert">
           {err}
@@ -440,7 +395,7 @@ function Profile({ token, name, onDone }: { token: string; name: string; onDone:
   const [tried, setTried] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [serverError, setServerError] = React.useState("")
-
+  const [preferences, setPreferences] = React.useState(false)
   const check = React.useCallback((x: typeof v): Errors<ProfileKey> => {
     const e: Errors<ProfileKey> = {}
     const digits = x.phone.replace(/\D/g, "")
@@ -461,13 +416,20 @@ function Profile({ token, name, onDone }: { token: string; name: string; onDone:
     if (tried) setErrors(check(next))
   }
 
-  const submit = async (ev: React.FormEvent) => {
+  const submit = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     setTried(true)
     setServerError("")
     const e = check(v)
     setErrors(e)
-    if (Object.keys(e).length) return
+    if (busy) return
+    if (!preferences && !e.phone && !e.cityState && !e.skills && !e.years) {
+      setTried(false)
+      setErrors({})
+      setPreferences(true)
+      return
+    }
+    if (Object.keys(e).length) { focusProblem(ev.currentTarget); return }
     setBusy(true)
     const r = await completeProfile(token, {
       phone: v.phone.trim(),
@@ -485,15 +447,13 @@ function Profile({ token, name, onDone }: { token: string; name: string; onDone:
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate aria-busy={busy} data-dirty={Object.values(v).some(Boolean)}>
       <Steps at={2} />
-      <h3 className="hs-hire-h">Complete your profile</h3>
-      <p className="hs-hire-lead">Thanks, {name}. Terms accepted. A few last details and your workspace unlocks.</p>
-
-      <p className="hs-hire-note">
-        Do <b>NOT</b> enter PAN, Aadhaar, or bank/UPI details here. Those are collected privately only when your first paid Work Order is due.
-      </p>
-
+      <StepHeader text={preferences ? "Work preferences" : "Your profile"} intro={preferences
+        ? "Choose your public credit and tell us when you’re available."
+        : "Thanks, " + name + ". Your agreement is recorded. Add your contact details and skills."} />
+      {!preferences ? <>
+      <p className="hs-hire-note">Keep PAN, Aadhaar and payment details out of this form.</p>
       <div className="hs-hire-grid">
         <Field id="hp-phone" label="Phone / WhatsApp number" error={errors.phone}>
           <input id="hp-phone" type="tel" autoComplete="tel" value={v.phone} onChange={set("phone")} maxLength={24} />
@@ -507,20 +467,24 @@ function Profile({ token, name, onDone }: { token: string; name: string; onDone:
         <Field id="hp-years" label="Years of experience" error={errors.years}>
           <input id="hp-years" type="number" inputMode="decimal" min={0} max={60} step="0.5" value={v.years} onChange={set("years")} />
         </Field>
-        <Field id="hp-user" label="Public username / handles for showcase credit" error={errors.publicUsername} hint="We only ever show this, never your real name, when featuring your work.">
+      </div>
+      </> : <>
+      <div className="hs-hire-grid">
+        <Field id="hp-user" label="Public credit name" error={errors.publicUsername} hint="We only ever show this, never your real name, when featuring your work.">
           <input id="hp-user" value={v.publicUsername} onChange={set("publicUsername")} maxLength={120} />
         </Field>
-        <Field id="hp-avail" label="Weekly availability (hours/week) & time zone" error={errors.availability}>
+        <Field id="hp-avail" label="Weekly hours and time zone" error={errors.availability}>
           <input id="hp-avail" placeholder="e.g. 25 hrs/week · IST (UTC+5:30)" value={v.availability} onChange={set("availability")} maxLength={120} />
         </Field>
       </div>
 
-      <Field id="hp-clients" label="Existing direct clients you already work with" optional hint="Lets us carve them out of the 12-month client non-solicitation clause (Clause 10.2).">
+      <Field id="hp-clients" label="Existing client relationships" optional hint="Share only permitted details. You can also confirm exceptions separately in writing under Clause 10.2.">
         <textarea id="hp-clients" rows={3} value={v.existingClients} onChange={set("existingClients")} maxLength={800} />
       </Field>
 
       <fieldset className={"hs-hire-radio" + (errors.shortFilm ? " hs-hire-bad" : "")}>
-        <legend>Interested in the optional unpaid, credit-based short film programme?</legend>
+        <legend>Interested in the optional unpaid short film programme?</legend>
+        <p className="hs-hire-fine">This records interest only. Participation requires a separate agreement.</p>
         <label>
           <input type="radio" name="sf" checked={v.shortFilm === "Yes"} onChange={() => { const n = { ...v, shortFilm: "Yes" as const }; setV(n); if (tried) setErrors(check(n)) }} /> Yes
         </label>
@@ -533,15 +497,14 @@ function Profile({ token, name, onDone }: { token: string; name: string; onDone:
           </small>
         )}
       </fieldset>
-
+      </>}
       {serverError && (
         <p className="hs-hire-block" role="alert">
           {serverError}
         </p>
       )}
-      <button type="submit" className="hs-hire-primary" disabled={busy}>
-        {busy ? "Saving…" : "Finish onboarding"}
-      </button>
+      <FlowActions second={preferences} busy={busy} submit="Finish onboarding"
+        back={() => { setErrors({}); setTried(false); setServerError(""); setPreferences(false) }} />
     </form>
   )
 }
@@ -555,8 +518,7 @@ function Hub({ name, links, mailed, onClose }: { name: string; links: HubLinks |
   return (
     <div>
       <Steps at={3} />
-      <h3 className="hs-hire-h">You&rsquo;re in, {name}.</h3>
-      <p className="hs-hire-lead">Your onboarding is complete. Here is your Workspace Onboarding Hub.</p>
+      <StepHeader text="Your workspace" intro={"You’re in, " + name + ". Join the team using the links below."} />
 
       <p className="hs-hire-note">
         <b>Join all 3 workspaces to complete your team setup.</b> Remember: official tasks and deadlines live only on Slack &amp; Notion.
@@ -592,36 +554,36 @@ function Hub({ name, links, mailed, onClose }: { name: string; links: HubLinks |
 /* ---------- modal shell ---------- */
 
 export default function HireModal({ token, onClose, onFinished }: { token: string; onClose: () => void; onFinished: () => void }) {
-  const boxRef = React.useRef<HTMLDivElement | null>(null)
-  // mode is fixed when the modal opens: finishing onboarding clears the token upstream, but the hub must stay on screen
+  const box = React.useRef<HTMLDialogElement>(null)
   const [startToken] = React.useState(token)
-  React.useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose()
+  function close() {
+    if (box.current?.querySelector('[aria-busy="true"]')) return
+    if (box.current?.querySelector('[data-dirty="true"]') && !window.confirm("Close and discard unsaved details?")) return
+    onClose()
+  }
+  React.useLayoutEffect(() => {
+    const dialog = box.current
     const prev = document.body.style.overflow
     document.body.style.overflow = "hidden"
-    window.addEventListener("keydown", k)
-    boxRef.current?.focus()
+    dialog?.showModal?.()
     return () => {
-      window.removeEventListener("keydown", k)
+      dialog?.close?.()
       document.body.style.overflow = prev
     }
-  }, [onClose])
+  }, [])
 
   return (
-    <div className="hs-hire-back">
-      <div
-        className="hs-hire-box"
-        ref={boxRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={startToken ? "Complete your onboarding" : "Get Hired"}
-      >
-        <button type="button" className="hs-hire-x" onClick={onClose} aria-label="Close">
-          ✕
-        </button>
-        {startToken ? <Onboarding token={startToken} onFinished={onFinished} onClose={onClose} /> : <ApplyForm onClose={onClose} />}
+    <dialog ref={box} className="hs-flow" aria-label={startToken ? "Complete your onboarding" : "Get Hired"}
+      onCancel={e => { e.preventDefault(); close() }}>
+      <div className="hs-flow-bar">
+        <span className="hs-logo">Heimer Studios</span>
+        <button type="button" className="hs-sc-btn" onClick={close} aria-label="Close">Close ✕</button>
       </div>
-    </div>
+      <div className="hs-flow-scroll">
+        <div className="hs-flow-page">
+          {startToken ? <Onboarding token={startToken} onFinished={onFinished} onClose={onClose} /> : <ApplyForm onClose={onClose} />}
+        </div>
+      </div>
+    </dialog>
   )
 }

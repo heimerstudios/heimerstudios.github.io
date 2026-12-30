@@ -773,7 +773,7 @@
             "Brand-consistent colours and fonts",
             "2 revision rounds",
             "High-resolution exports (PNG/JPG/PDF)",
-            "Delivery within 24–48 hours"
+            "Delivery within 24–48 hours of confirmed kick-off"
           ]
         },
         {
@@ -804,7 +804,7 @@
             "Full marketing collateral suite",
             "Pitch decks and company profiles",
             "Dedicated designer & priority delivery",
-            "All source files with full usage rights"
+            "All project-specific source files and commercial rights to original work"
           ]
         }
       ]
@@ -827,7 +827,7 @@
             "Contact form & WhatsApp integration",
             "Basic SEO setup",
             "Social media integration",
-            "Delivery in 5–7 working days"
+            "Delivery in 5–7 working days from confirmed kick-off"
           ]
         },
         {
@@ -866,15 +866,15 @@
     {
       "title": "All projects",
       "points": [
-        "50% advance to begin work, balance on delivery.",
+        "One-time projects below ₹10,000 require 50% upfront and 50% before release. For ₹10,000–49,999 the split is 40% and 60%. From ₹50,000 pay 30% upfront, 40% at first draft and 30% before release. Retainers are billed monthly in advance.",
         "Final pricing depends on project complexity, scope, number of designs/pages, raw footage, production requirements and delivery timeline.",
-        "Prices shown are starting prices. Select the packages you like and send us an enquiry for an exact quote."
+        "These are indicative rates before applicable GST. Your written order sets the final fee. Work starts on the booked date once the order is accepted, the advance clears and the brief and files are ready."
       ]
     },
     {
       "title": "Video Editing",
       "points": [
-        "Rates are per minute of video. Advanced and Premium packages add effects, motion graphics and sound design on top of the basic edit.",
+        "Rates are per finished minute. Your quote confirms duration, versions and rounding. Advanced and Premium add effects and sound design.",
         "Where a range is shown, the final rate depends on the amount of raw footage, the editing style and the delivery timeline.",
         "Need both a short-form and a long-form edit? Select both packages and send one enquiry."
       ]
@@ -890,15 +890,15 @@
       "title": "Graphic Design",
       "points": [
         "Basic and Advanced prices are per design; Premium is per project.",
-        "Basic includes 2 revision rounds and delivery within 24–48 hours.",
-        "Advanced includes editable source files. Premium includes all source files with full usage rights."
+        "Basic includes 2 revision rounds and delivery within 24–48 hours of confirmed kick-off, subject to timely feedback.",
+        "Advanced includes editable source files. Premium includes all project-specific source files and commercial rights to original work. Third-party licences and background tools are excluded from ownership."
       ]
     },
     {
       "title": "Web Development",
       "points": [
         "Domain, hosting, premium themes/plugins and third-party licenses are charged separately at actuals.",
-        "Website maintenance plans available from ₹2,000–5,000/month."
+        "Optional maintenance plans start at ₹2,000–5,000/month. Advanced includes 3 months of in-scope support. Premium includes priority support and maintenance for the agreed term."
       ]
     }
   ]

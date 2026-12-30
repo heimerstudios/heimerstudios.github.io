@@ -23,4 +23,7 @@ export const CATEGORIES = site.pricing
 export const NOTE_GROUPS = site.notes
 
 /** one-line price text, used in the enquiry window and the email */
-export const priceLabel = (t: Tier) => [t.from, t.amount + (t.unit ?? ""), t.tag ? "(" + t.tag + ")" : ""].filter(Boolean).join(" ")
+export const priceLabel = (t: Tier) => {
+  const unit = !t.unit || t.unit.startsWith("/") ? t.unit : " " + t.unit
+  return [t.from, t.amount + (unit ?? ""), t.tag ? "(" + t.tag + ")" : ""].filter(Boolean).join(" ")
+}
