@@ -6,7 +6,7 @@ import { ScrambleText } from "./ScrambleText"
 import { CLIENT_HIGHLIGHTS, COMMON_TERMS, LONG_TERMS, SHORT_TERMS } from "./client-terms"
 import { AgreementReader } from "./AgreementReader"
 import { CLIENT_TERMS_VERSION } from "@/lib/client-config"
-import { clientApiConfigured, submitClientAgreement, type ClientSubmission } from "@/lib/client-api"
+import { clientApiConfigured, requestClientCode, submitClientAgreement, type ClientSubmission } from "@/lib/client-api"
 import { ADVANCE_WINDOW_DAYS, inr, scheduleFor, type EngagementType } from "@/lib/client-schedule"
 import "./hire.css"
 import "./client-agreement.css"
@@ -38,7 +38,7 @@ function feeError(raw: string) {
     return "Enter a whole rupee amount from ₹400 to ₹1,00,00,000, excluding GST."
   return undefined
 }
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const EMAIL_RE = /^[a-z0-9_+.%'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i
 const GST_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 
 const normaliseUrl = (s: string) => {
@@ -131,7 +131,7 @@ function validate(type: EngagementType, v: V): Errors {
   if (v.address.trim().length < 10) e.address = "Enter the full address, with city, state and PIN code."
   if (v.gst.trim() && !GST_RE.test(v.gst.trim().toUpperCase())) e.gst = "That doesn’t look like a valid 15-character GST number. Leave it empty if you don’t have one."
   if (v.contactName.trim().length < 2) e.contactName = "Enter the name of the person who will approve work."
-  if (!EMAIL_RE.test(v.contactEmail.trim())) e.contactEmail = "Enter a valid email address."
+  if (!EMAIL_RE.test(v.contactEmail.trim()) || /\.\.|^\.|\.@/.test(v.contactEmail.trim())) e.contactEmail = "Enter a valid email address."
   const digits = v.contactPhone.replace(/\D/g, "")
   if (!/^[+()\-\s\d]{8,24}$/.test(v.contactPhone.trim()) || digits.length < 8) e.contactPhone = "Enter a valid phone / WhatsApp number."
   if (v.services.length === 0) e.services = "Choose at least one service."
@@ -139,7 +139,7 @@ function validate(type: EngagementType, v: V): Errors {
   if (invalidAmount) e.fee = invalidAmount
   if (!v.startDate) e.startDate = "Choose the date you would like work to start."
   else if (v.startDate < today) e.startDate = "The start date can’t be in the past."
-  if (v.brief.trim() && !isUrl(v.brief)) e.brief = "Enter a valid link, or leave this empty."
+  if (v.brief.trim() && (!isUrl(v.brief) || normaliseUrl(v.brief).length > 300)) e.brief = "Enter a valid link, or leave this empty."
   if (type === "short") {
     if (v.projectName.trim().length < 2) e.projectName = "Enter a name for the project."
     if (v.deliverables.trim().length < 5) e.deliverables = "Describe what you want delivered, with formats if you know them."
@@ -194,7 +194,9 @@ type Tab = "key" | "common" | "short" | "long"
 
 function Terms({ type, tab, setTab }: { type: EngagementType | ""; tab: Tab; setTab: (t: Tab) => void }) {
   return <AgreementReader<Tab> prefix="ca" active={tab} select={setTab} version={CLIENT_TERMS_VERSION}
-    points={CLIENT_HIGHLIGHTS} tabs={[
+    points={clientApiConfigured() ? CLIENT_HIGHLIGHTS.map(p => p.title === "Written acceptance" ? {
+      ...p, text: "Verify your email and sign the order request. A booking requires our written acceptance. Indian law applies, with the dispute process in Clause 22.",
+    } : p) : CLIENT_HIGHLIGHTS} tabs={[
       { id: "key", label: "Key points" },
       { id: "common", label: "Master terms", doc: COMMON_TERMS },
       { id: "short", label: "Short-term" + (type === "short" ? " ✓" : ""), doc: SHORT_TERMS },
@@ -270,6 +272,16 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
   const [busy, setBusy] = React.useState(false)
   const [serverError, setServerError] = React.useState("")
   const [doneRef, setDoneRef] = React.useState("")
+  const [challenge, setChallenge] = React.useState("")
+  const [code, setCode] = React.useState("")
+  const [copySent, setCopySent] = React.useState(false)
+  const [resendIn, setResendIn] = React.useState(0)
+  const verification = React.useRef<HTMLInputElement>(null)
+  React.useEffect(() => {
+    if (resendIn <= 0 || doneRef) return
+    const timer = window.setTimeout(() => setResendIn(t => Math.max(0, t - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn, doneRef])
   const [touched, setTouched] = React.useState(false)
 
   const errors: Errors = React.useMemo(() => (tried && type ? validate(type, v) : {}), [tried, type, v])
@@ -279,6 +291,11 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
   const schedule = type && !invalidFee ? scheduleFor(type, fee) : []
 
   const change = (patch: Partial<V>) => {
+    if (patch.contactEmail !== undefined && patch.contactEmail !== v.contactEmail) {
+      setChallenge("")
+      setCode("")
+      setResendIn(0)
+    }
     if (patch.clientKind && patch.clientKind !== v.clientKind) {
       setOkAuth(false)
       setOkTerms(false)
@@ -295,6 +312,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
   const pickType = (t: EngagementType) => {
     if (type === t) return
     setType(t)
+    setCode("")
     setTab(t)
     setTried(false)
     setFeeBlurred(false)
@@ -341,6 +359,24 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
 
   const ready = okTerms && okAuth && v.signatoryName.trim().length >= 2
 
+  const sendCode = async () => {
+    if (busy || resendIn > 0 || !signing) return
+    setServerError("")
+    setBusy(true)
+    try {
+      const result = await requestClientCode(v.contactEmail.trim().toLowerCase(), v.website)
+      if (!result.ok) setServerError(result.error)
+      else if (result.data?.challenge) {
+        setChallenge(result.data.challenge)
+        setCode("")
+        setResendIn(60)
+        window.requestAnimationFrame(() => verification.current?.focus())
+      } else setServerError("We could not send a code. Please try again or email the studio.")
+    } catch {
+      setServerError("We could not send a code. Please try again or email the studio.")
+    } finally { setBusy(false) }
+  }
+
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault()
     if (!signing || !type || !ready || busy || doneRef) return
@@ -357,8 +393,15 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
       })
       return
     }
+    if (!challenge) return sendCode()
+    if (!/^\d{6}$/.test(code)) {
+      setServerError("Enter the six-digit code from your email.")
+      verification.current?.focus()
+      return
+    }
     const short = type === "short"
     const body: ClientSubmission = {
+      challenge, code, termsAccepted: okTerms, authorityConfirmed: okAuth,
       engagement: type,
       clientKind: v.clientKind,
       legalName: v.legalName.trim(),
@@ -395,6 +438,9 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
       const r = await submitClientAgreement(body)
       if (!r.ok) setServerError(r.error)
       else if (r.data?.ref) {
+        setCopySent(r.data.copySent)
+        setCode("")
+        setChallenge("")
         setDoneRef(r.data.ref)
         rootRef.current?.focus({ preventScroll: true })
         if (rootRef.current) rootRef.current.scrollTop = 0
@@ -433,10 +479,10 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
               <h3 className="hs-hire-h">Agreement sent</h3>
               <p>Thank you, {v.contactName.trim() || "and welcome"}. We have your {type === "short" ? "project" : "retainer"} order and acceptance record.</p>
               <div className="hs-ca-ref" aria-label="Reference number">{doneRef}</div>
-              <p className="hs-hire-fine">Quote this reference if you write to us. A confirmation is on its way to {v.contactEmail.trim()}. Check spam too.</p>
+              <p className="hs-hire-fine">{copySent ? <>We sent your details and the applicable terms to {v.contactEmail.trim()}. Check your spam folder too.</> : <>Your order is saved. The email copy is pending. Please keep this reference and contact the studio if it doesn't arrive. Do not resubmit.</>}</p>
               <ol className="hs-ca-next" style={{ marginTop: 26, textAlign: "left" }}>
                 <li><b>We review</b>We check your order against our quote and reply by email.</li>
-                <li><b>We accept</b>You get our acceptance and the invoice for your advance.</li>
+                <li><b>If approved</b>We’ll email written acceptance and send your invoice separately.</li>
                 <li><b>You pay the advance</b>Within {ADVANCE_WINDOW_DAYS} Working Days of our acceptance.</li>
                 <li><b>Work starts</b>On the booked date after acceptance, cleared advance and complete materials.</li>
               </ol>
@@ -452,7 +498,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                 <ScrambleText text="AGREEMENT" reveal="intro" duration={1400} />
               </h1>
               {signing ? (
-                <p>Choose your project type, review the terms, then fill in your order and sign.</p>
+                <p>Choose your project type, review the terms, then fill in your details, verify your email and sign.</p>
               ) : (
                 <p className="hs-ca-notice">Online signing is currently unavailable. To sign, email the studio. <StudioEmail /></p>
               )}
@@ -526,7 +572,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                         <Field id="ca-cname" label="Contact person (approves our work)" error={errors.contactName}>
                           <input id="ca-cname" autoComplete="name" value={v.contactName} onChange={text("contactName")} maxLength={80} />
                         </Field>
-                        <Field id="ca-email" label="Contact email" error={errors.contactEmail} hint="We send the invoice and updates here.">
+                        <Field id="ca-email" label="Contact email" error={errors.contactEmail} hint="We’ll send a verification code, your agreement copy and updates here.">
                           <input id="ca-email" type="email" autoComplete="email" value={v.contactEmail} onChange={text("contactEmail")} maxLength={120} />
                         </Field>
                         <Field id="ca-phone" label="Phone / WhatsApp number" error={errors.contactPhone}>
@@ -674,7 +720,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                     )}
                     <ol className="hs-ca-next" style={{ marginTop: 22 }}>
                       <li><b>{signing ? "You send this" : "Contact the studio"}</b>{signing ? "We record your submission. Any required signatures follow separately." : "Email us to arrange signing."}</li>
-                      <li><b>We review and accept</b>We check it against our quote and reply by email.</li>
+                      <li><b>Studio review</b>We check it against our quote and reply by email.</li>
                       <li><b>You pay the advance</b>Within {ADVANCE_WINDOW_DAYS} Working Days of our acceptance.</li>
                       <li><b>Work starts</b>On the booked date after acceptance, cleared advance and complete materials.</li>
                     </ol>
@@ -708,8 +754,18 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                             <input id="ca-desig" value={v.signatoryDesignation} onChange={text("signatoryDesignation")} maxLength={80} placeholder="Director, Owner, Marketing Head…" />
                           </Field>
                         )}
-                        <button type="submit" className="hs-hire-primary" disabled={!ready || busy}>
-                          {busy ? "Sending…" : "Sign & send to Heimer Studios"}
+                        {challenge ? <>
+                          <p role="status" className="hs-hire-fine">Check {v.contactEmail.trim()} for a six-digit code. It expires in 10 minutes.</p>
+                          <Field id="ca-code" label="Email verification code">
+                            <input id="ca-code" ref={verification} inputMode="numeric" autoComplete="one-time-code" placeholder="6 digits" maxLength={6}
+                              value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, "")); setServerError("") }} />
+                          </Field>
+                          <button type="button" className="hs-hire-link hs-ca-resend" disabled={busy || resendIn > 0} onClick={sendCode}>
+                            {resendIn > 0 ? "Resend in " + resendIn + "s" : "Send another code"}
+                          </button>
+                        </> : <p className="hs-hire-fine">We’ll verify your email first. You can review the order before signing.</p>}
+                        <button type="submit" className="hs-hire-primary" disabled={!ready || busy || (!!challenge && code.length !== 6)}>
+                          {busy ? "Sending…" : challenge ? "Sign & send to Heimer Studios" : "Send verification code →"}
                         </button>
                       </div>
                     </div>
@@ -724,7 +780,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                       <p className="hs-hire-block" role="alert">Some details need your attention. They are marked above.</p>
                     )}
                     {serverError && <p className="hs-hire-block" role="alert">{serverError}</p>}
-                    <p className="hs-hire-fine">Your acceptance is recorded with the date, time and browser details. We reply to {v.contactEmail.trim() || "your email"} from contact.heimer.studios@gmail.com.</p>
+                    <p className="hs-hire-fine">When you sign, we store your order, typed signature, date, time and browser details in a private Google Sheet. You and the studio receive copies by email. Your request is pending until we confirm it in writing. Questions? <StudioEmail /></p>
                   </section> : (
                     <div className="hs-ca-contact">
                       <p>Ready to arrange signing? Email the studio with your quote reference.</p>

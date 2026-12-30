@@ -55,7 +55,7 @@ describe("contracts and pricing", () => {
     const clean = api.clean_(order)
     expect(clean.revisionRounds).toBe(3)
     expect(clean.services).toEqual(["Web Development"])
-    for (const value of ["₹200", "3 days", "4 hours"]) expect(clean.specialRequests).toContain(value)
+    expect(clean).toMatchObject({ extraRate: "₹200", turnaround: "3 days", responseTime: "4 hours" })
     expect(api.clean_({ ...order, termsVersion: "1.0" }).error).toBeTruthy()
     expect(api.clean_({ ...order, revisionRounds: 0 }).error).toBeTruthy()
     expect(api.clean_({ ...order, fee: 400.5 }).error).toBeTruthy()

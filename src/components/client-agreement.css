@@ -217,3 +217,9 @@
   .hs-ca .hs-ca-next li::before { left: 0; }
   .hs-ca .hs-ca-next { gap: 0; }
 }
+
+.hs-ca .hs-ca-resend { min-height: 44px; align-self: start; font-size: 14px; }
+.hs-ca .hs-ca-resend:disabled { color: #aaa; text-decoration: none; cursor: default; }
+.hs-ca .hs-hire-sign { min-width: 0; gap: 12px; }
+.hs-ca #ca-code { font-variant-numeric: tabular-nums; letter-spacing: .18em; }
+.hs-ca .hs-ca-accept { align-items: start; }

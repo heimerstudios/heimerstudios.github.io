@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } })
 
 const submit = vi.fn()
+const requestCode = vi.fn()
 let signing = true
-vi.mock("@/lib/client-api", () => ({ clientApiConfigured: () => signing, submitClientAgreement: (...a: unknown[]) => submit(...a) }))
+vi.mock("@/lib/client-api", () => ({ clientApiConfigured: () => signing, requestClientCode: (...args: unknown[]) => requestCode(...args), submitClientAgreement: (...a: unknown[]) => submit(...a) }))
 
 import ClientAgreement from "@/components/ClientAgreement"
 import { COMMON_TERMS, SHORT_TERMS, LONG_TERMS } from "@/components/client-terms"
@@ -65,6 +66,7 @@ const tickBoth = () => {
 beforeEach(() => {
   signing = true
   submit.mockReset()
+  requestCode.mockReset().mockResolvedValue({ok:true,data:{challenge:"session-1"}})
   window.history.replaceState(null, "", "/")
   host = document.createElement("div")
   document.body.appendChild(host)
@@ -137,10 +139,10 @@ describe("Client Service Agreement page", () => {
   it("keeps the send button off until both boxes are ticked and a name is typed", () => {
     mount()
     click(radio(/short-term project/i))
-    expect(button(/sign & send/i).disabled).toBe(true)
+    expect(button(/send verification code/i).disabled).toBe(true)
     type(/e-signature/i, "Riya Sharma")
     tickBoth()
-    expect(button(/sign & send/i).disabled).toBe(false)
+    expect(button(/send verification code/i).disabled).toBe(false)
   })
 
   it("does not send an incomplete form and points at the problems", () => {
@@ -148,22 +150,27 @@ describe("Client Service Agreement page", () => {
     click(radio(/short-term project/i))
     type(/e-signature/i, "Riya Sharma")
     tickBoth()
-    click(button(/sign & send/i))
+    click(button(/send verification code/i))
     expect(submit).not.toHaveBeenCalled()
     expect(host.textContent).toMatch(/some details need your attention/i)
   })
 
   it("sends a complete short-term order and shows the reference", async () => {
-    submit.mockResolvedValue({ ok: true, data: { ref: "CSA-2612-0001" } })
+    submit.mockResolvedValue({ ok: true, data: { ref: "CSA-2612-0001", copySent: true } })
     mount()
     click(radio(/short-term project/i))
     fillShortProject()
     tickBoth()
+    click(button(/send verification code/i))
+    await flush()
+    expect(requestCode).toHaveBeenCalledWith("riya@acme.in", "")
+    expect(submit).not.toHaveBeenCalled()
+    type(/email verification code/i, "012345")
     click(button(/sign & send/i))
     await flush()
     expect(host.textContent).toContain("CSA-2612-0001")
     const sent = submit.mock.calls[0]![0] as Record<string, unknown>
-    expect(sent).toMatchObject({ engagement: "short", fee: 12000, legalName: "Acme Pvt Ltd", projectName: "Launch teaser", services: ["Video Editing"], signatoryName: "Riya Sharma", brandName: "", minTermMonths: 0 })
+    expect(sent).toMatchObject({ challenge: "session-1", code: "012345", termsAccepted: true, authorityConfirmed: true, engagement: "short", fee: 12000, legalName: "Acme Pvt Ltd", projectName: "Launch teaser", services: ["Video Editing"], signatoryName: "Riya Sharma", brandName: "", minTermMonths: 0 })
   })
 
   it("shows the server's message when sending fails", async () => {
@@ -172,6 +179,11 @@ describe("Client Service Agreement page", () => {
     click(radio(/short-term project/i))
     fillShortProject()
     tickBoth()
+    click(button(/send verification code/i))
+    await flush()
+    expect(requestCode).toHaveBeenCalledWith("riya@acme.in", "")
+    expect(submit).not.toHaveBeenCalled()
+    type(/email verification code/i, "012345")
     click(button(/sign & send/i))
     await flush()
     expect(host.textContent).toMatch(/isn't open yet/i)
@@ -229,6 +241,11 @@ describe("Client Service Agreement page", () => {
     type(/e-signature/i, "Riya Sharma")
     type(/designation/i, "Director")
     tickBoth()
+    click(button(/send verification code/i))
+    await flush()
+    expect(requestCode).toHaveBeenCalledWith("riya@acme.in", "")
+    expect(submit).not.toHaveBeenCalled()
+    type(/email verification code/i, "012345")
     click(button(/sign & send/i))
     await flush()
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({
@@ -249,7 +266,7 @@ describe("Client Service Agreement page", () => {
     type(/monthly fee/i, "24000")
     click(radio(/short-term project/i))
     expect(field(/project fee/i).value).toBe("12000")
-    expect(button(/sign & send/i).disabled).toBe(true)
+    expect(button(/send verification code/i).disabled).toBe(true)
     expect(field(/project name/i).value).toBe("Launch teaser")
   })
 
@@ -313,5 +330,25 @@ describe("Client Service Agreement page", () => {
     }
     expect(field(/project fee/i).value).toBe("15000")
     expect(submit).not.toHaveBeenCalled()
+  })
+  it("invalidates verification on email change and preserves saved references when mail is delayed", async () => {
+    submit.mockResolvedValue({ ok: true, data: { ref: "CSA-QUEUED", copySent: false } })
+    mount()
+    click(radio(/short-term project/i))
+    fillShortProject()
+    tickBoth()
+    click(button(/send verification code/i))
+    await flush()
+    type(/email verification code/i, "001122")
+    type(/contact email/i, "corrected@example.com")
+    expect(host.querySelector("#ca-code")).toBeNull()
+    click(button(/send verification code/i))
+    await flush()
+    expect(button(/sign & send/i).disabled).toBe(true)
+    type(/email verification code/i, "001122")
+    click(button(/sign & send/i))
+    await flush()
+    expect(host.textContent).toContain("CSA-QUEUED")
+    expect(host.textContent).toContain("Do not resubmit")
   })
 })

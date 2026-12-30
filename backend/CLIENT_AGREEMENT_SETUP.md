@@ -1,45 +1,21 @@
-# Client Service Agreement: backend setup (about 10 minutes, one time)
+# Heimer Studios client agreements
 
-Online signing is disabled. Use the dated order and email workflow. For a future activation, configure the `HOLIDAYS_IST` Script Property with the agreed holiday dates in `YYYY-MM-DD` format, separated by commas, including dates in the next year. Share this calendar with each order. Match `CLIENT_TERMS_VERSION_` to the site version before accepting submissions. Archive the signed versions and obtain any required assignment signatures separately.
+Use a dedicated standalone Apps Script project in the studio contact account. Keep the project and the spreadsheet private. Never add another editor. The hiring backend is independent.
 
-When enabled, the page on the site (`/#client-agreement`) sends each signed order to a small Google Apps Script web app. It saves the order in
-a Google Sheet, emails the studio inbox a private review link, and emails the client a confirmation. This is a **separate**
-Apps Script project from the freelancer hiring one, so nothing there changes.
+## Set up or update
 
-## 1. Create the script (from contact.heimer.studios@gmail.com)
-1. Log in as `contact.heimer.studios@gmail.com`, open https://script.google.com and click **New project**. Name it `Heimer Client Agreements`.
-2. Delete the sample code and paste the whole of `backend/ClientAgreement.gs`. Save.
-3. In the function dropdown pick **setup** and press **Run**. Allow the permissions (it needs Sheets, Mail and triggers).
-   This creates the sheet "Heimer Studios - Client Agreements", the secret admin key, and a daily 9 AM check.
+1. Run `node backend/update-client-terms.mjs` at the repository root. The order receipt includes a snapshot of the master terms and the single applicable supplement. For changes to the terms, bump the terms version in the site config, documents and script. Preserve snapshots for previous versions.
+2. Paste the complete `backend/ClientAgreement.gs` in the studio's standalone Apps Script project. Run `setup` from its editor, grant permissions for the studio account, and open the logged Sheet link. Confirm that sharing is Restricted, with the studio as sole owner. Re-running setup reuses the Sheet and recreates the three project triggers.
+3. In script properties, keep `HOLIDAYS_IST` in sync with the holiday dates provided with orders. Use comma-separated YYYY-MM-DD dates and include the following year. The calculator skips those dates and Sundays. Check the resulting deadline against the order at review. Without that list it skips Sundays only. Do not put payment credentials in the script. Issue invoices separately.
+4. Run `testSubmit` once and check the TEST row, review email and client attachment in the studio inbox. Both messages go only to the owner. TEST rows cannot be accepted. Selecting an action on a TEST row should record a test result in the action log.
+5. Deploy as a Web app, execute as the owner, access Anyone. Only the readiness response and client submission endpoints are public. For updates, edit the existing deployment and select a new version. Test the deployed endpoint and verify client email delivery before enabling the site with its /exec URL in `src/lib/client-config.ts`. To pause intake clear that URL and archive the web app deployment.
+6. Run the agreement and payment tests and production build before publishing. Keep the acceptance record and dated quote with the approved scope. Arrange any additional signatures separately.
 
-## 2. Add your payment details
-Project Settings (gear icon) > **Script properties** > edit `PAYMENT_DETAILS` and write your bank account / UPI details exactly as you want
-the client to see them. The **Accept** button stays blocked until you change this. These details are never in the website code.
+## Review an order
 
-## 3. Test it before going live
-Run **testSubmit** from the editor. It creates a dummy order and emails the studio inbox. Open the "Review and accept" link in
-that email, press Accept, and check the second email. Delete the TEST row in the sheet afterwards.
-
-## 4. Deploy
-**Deploy > New deployment > Web app**. Execute as **Me**, who has access: **Anyone**. Copy the URL that ends with `/exec`.
-Open `src/lib/client-config.ts` in the website repo and paste it into `CLIENT_API_URL`. Commit and push.
-Until it is pasted, the page opens but says online signing is not open yet.
-
-If you change `ClientAgreement.gs` later, use **Deploy > Manage deployments > Edit > New version** (the URL stays the same).
-
-## 5. Send the link to a client
-- General: `https://heimerstudios.github.io/#client-agreement`
-- Short-term pre-selected: `https://heimerstudios.github.io/?plan=short#client-agreement`
-- Long-term pre-selected: `https://heimerstudios.github.io/?plan=long#client-agreement`
-
-## What happens after the client signs
-1. You get an email "New client order CSA-...". Check the fee against your quote, then press **Review and accept**.
-2. **Accept** emails the client the advance amount, your payment details and the due date (3 Working Days, excluding Sundays and dates in HOLIDAYS_IST).
-3. When the money arrives, open the same link again and press **Advance received**. Confirm the booked date, required files, access and advance before starting.
-4. If the window passes unpaid, you get an email the next morning. You can mark the order **Lapsed** (the client is told).
-
-Keep the review links private. Anyone with one can accept or decline that order. To invalidate every old link, change the `ADMIN_KEY` script property.
-
-## Keeping things in sync
-- Agreement text: `src/components/client-terms.ts` (bump `CLIENT_TERMS_VERSION` in `src/lib/client-config.ts` and `CLIENT_TERMS_VERSION_` in the script when you change it).
-- Payment slabs: `src/lib/client-schedule.ts` and `scheduleFor_()` in `ClientAgreement.gs` must always match Clause 5.1.
+- Open the studio email and read the attachment. Check the reference in the Sheet in case it was sorted. Verify the contact, dates, quote, scope, permissions, fee and payment schedule. The client's typed name and email verification record are included. No studio decision is made when anyone opens an email.
+- Only edit **Client note** (D, optional, shared with the client) and **Review action** (C). Enter the note first. Select **Confirm order** to send written acceptance and the advance deadline. Send the actual invoice separately. Select **Request changes** with a note to ask for a corrected submission, or **Decline order**. Never edit the signed details in place.
+- Only after checking actual payment, select **Confirm advance**. Check materials and booking before kick-off. The reminder for an overdue advance never cancels a booking. **Mark lapsed** is available after the deadline.
+- The edit trigger checks the Google account and rejects anonymous or other-account edits. If an action does not clear, check trigger authorisation and identity before retrying. Check **Action log** and **Decision email** after a decision. If a decision email failed and no message was sent, choose the same action again. Decisions are never automatically retried.
+- The two initial emails have separate statuses. Queued or failed copies retry every 15 minutes up to three attempts in total. Choose **Retry failed email** for any remaining missing copy. A Sent status means Google accepted the send request. Check for bounces. If PDF generation fails the same details and terms are attached as UTF-8 text.
+- The verification code expires after 10 minutes or five failed entries. Requests are limited by mailbox and daily quota. A retry with the same code and identical request returns the saved reference without resending copies. No code is recorded in a spreadsheet or URL. Avoid sorting or moving rows while reviewing, and never share the Sheet with clients.
