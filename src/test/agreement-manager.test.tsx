@@ -252,3 +252,32 @@ it("creates a distinct client link after saving and revokes it without losing th
   await click("Create client link");
   expect(store.read().drafts[0].invite).not.toBe(first.invite);
 });
+
+it("offers published signing terms without replacing a private revision or a saved draft", async () => {
+  const store = await setup(true);
+  await click(/Master terms/i);
+  enter("Document title", "Studio private revision");
+  await click("Save version");
+  await click("Monthly retainer");
+  enter("Project name", "Custom order");
+  enter("First month", "4200");
+  await click("Use published terms for signing");
+  expect(field("First month")).toHaveValue("4200");
+  await click("Save draft");
+  expect(store.read().drafts[0].pinned["common"]).toBe(1);
+  expect(button("Create client link")).toBeVisible();
+  await click("Agreements");
+  await click("New agreement");
+  enter("Project name", "Saved private order");
+  await click("Save draft");
+  const prior = store.read().drafts[0];
+  expect(prior.pinned["common"]).toBe(2);
+  await click("Make a copy with published terms");
+  expect(field("Project name")).toHaveValue("Saved private order");
+  await click("Save draft");
+  const saved = store.read();
+  expect(saved.drafts[0].id).not.toBe(prior.id);
+  expect(saved.drafts[0].pinned["common"]).toBe(1);
+  expect(saved.drafts[1]).toEqual(prior);
+  expect(latest(saved, "common").doc.title).toBe("Studio private revision");
+});

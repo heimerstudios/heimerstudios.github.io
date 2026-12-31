@@ -275,6 +275,8 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
   const doc = editor?.kind === "template" ? editor.doc : null;
   const existing = book && draft ? book.drafts.find((d) => d.id === draft.id) : undefined;
   const base = book && doc ? latest(book, doc.id) : undefined;
+  const privateTerms = draft && (draft.pinned["common"] !== 1 || draft.pinned[draft.type] !== 1);
+  const clauseEdits = draft && Object.keys(draft.changes).length > 0;
   const edited = doc
     ? JSON.stringify(doc) !== JSON.stringify(base?.doc)
     : draft
@@ -359,6 +361,26 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
       saving.current = false;
       setBusy(false);
     }
+  }
+  function usePublished() {
+    if (!draft || !privateTerms || clauseEdits || busy || (existing && dirty)) return;
+    // A saved draft keeps its original references. Only a fresh copy may change them.
+    const signing = {
+      ...draft,
+      id: existing ? uid() : draft.id,
+      date: "",
+      invite: undefined,
+      pinned: { common: 1, short: 1, long: 1 },
+    };
+    if (existing) {
+      history.replaceState(null, "", privateLocation());
+      originalDraft.current = null;
+    }
+    open({ kind: "draft", draft: signing });
+    setStep("Details");
+    point({ key: "" });
+    warn("");
+    notify("Published terms v1.1 selected. Review and save before sharing.");
   }
   function link(create: boolean) {
     if (!existing || !book || busy || dirty || !cloudMode) return;
@@ -521,7 +543,35 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
                     </span>
                   )}
                 </div>
-                {cloudMode && existing && !dirty && (
+                {cloudMode && draft && (privateTerms || clauseEdits) && (
+                  <section className="ag-share" aria-label="Signing terms">
+                    {clauseEdits ? (
+                      <small>
+                        For signing, move any clause changes to Extra terms and restore the original
+                        clauses.
+                      </small>
+                    ) : (
+                      <>
+                        <small>
+                          Private templates are for review. Client links use published terms v1.1.
+                          Your details and extra terms will carry over.
+                        </small>
+                        {existing && dirty ? (
+                          <small>Save changes before making a signing copy.</small>
+                        ) : (
+                          <div>
+                            <button className="secondary" disabled={busy} onClick={usePublished}>
+                              {existing
+                                ? "Make a copy with published terms"
+                                : "Use published terms for signing"}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </section>
+                )}
+                {cloudMode && existing && !dirty && !privateTerms && !clauseEdits && (
                   <section className="ag-share" aria-label="Share agreement">
                     {existing.invite ? (
                       <ClientLink token={existing.invite} busy={busy} revoke={() => link(false)} />
