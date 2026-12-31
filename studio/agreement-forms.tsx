@@ -150,22 +150,23 @@ export function ClientForm({
                 rows={4}
                 value={d.scope}
                 maxLength={16000}
-                placeholder="Deliverables, formats and exclusions"
+                placeholder="Include all services, deliverables and exclusions"
                 onChange={(e) => apply({ scope: e.target.value })}
               />
             </label>
             <div className="ag-pair">
               {field(
                 "fee",
-                d.type === "short" ? "Fee (₹ excl. GST)" : "Monthly fee (₹ excl. GST)",
+                d.type === "short" ? "Fee (₹ excl. GST)" : "First month (₹ excl. GST)",
                 "Whole rupees",
               )}
-              {field("revisions", "Revisions", "Included rounds")}
+              {field("revisions", "Revisions", "2–5 rounds")}
             </div>
             {field("timeline", "Timeline", "Start date, milestones and delivery")}
             <p>
-              Includes master terms R{d.pinned["common"]} and {labels[d.type]?.toLowerCase()} terms
-              R{d.pinned[d.type]}. You can save a partial draft.
+              Use Extra terms for fee changes in later months. Includes master terms R
+              {d.pinned["common"]} and {labels[d.type]?.toLowerCase()} terms R{d.pinned[d.type]}.
+              You can save a partial draft.
             </p>
             <button
               className="secondary"

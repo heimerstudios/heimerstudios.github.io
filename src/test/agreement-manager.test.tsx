@@ -130,14 +130,16 @@ function enter(label: string, value: string) {
     el.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-async function setup() {
+async function setup(cloudMode = false) {
   const { store } = await loadStore();
   vi.mocked(request).mockImplementation(async (path, data) => {
     if (path !== "agreements") throw Error("Unexpected request to " + path);
     return data ? store.save(data) : store.read();
   });
   root = createRoot(document.body.appendChild(document.createElement("div")));
-  await act(async () => root!.render(<AgreementManager menu={() => {}} onState={() => {}} />));
+  await act(async () =>
+    root!.render(<AgreementManager cloudMode={cloudMode} menu={() => {}} onState={() => {}} />),
+  );
   expect(document.body).toHaveTextContent("New agreement");
   return store;
 }
@@ -217,4 +219,36 @@ it("searches clause text and restores a per-client change", async () => {
   await click("Restore original");
   expect(field("Paragraph").value).toBe(original);
   expect(document.body).toHaveTextContent("Standard agreement");
+});
+
+it("creates a distinct client link after saving and revokes it without losing the draft", async () => {
+  const store = await setup(true);
+  await click("Monthly retainer");
+  enter("Project name", "Private project label");
+  enter("Scope and deliverables", "Editing and channel management");
+  enter("First month", "6200");
+  const service = [...document.querySelectorAll("select")].find((el) =>
+    el.textContent?.includes("Video Editing"),
+  )!;
+  act(() => {
+    service.value = "Video Editing";
+    service.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await click("Save draft");
+  await click("Create client link");
+  const first = store.read().drafts[0];
+  expect(first.invite).toMatch(/^[a-f0-9]{32}$/);
+  expect(first.invite).not.toBe(first.id);
+  expect(document.querySelector('[aria-label="Client signing link"]')).toHaveValue(
+    "https://heimerstudios.github.io/#client-agreement/" + first.invite,
+  );
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    await click("Revoke");
+  } finally {
+    confirm.mockRestore();
+  }
+  expect(store.read().drafts[0].invite).toBeUndefined();
+  await click("Create client link");
+  expect(store.read().drafts[0].invite).not.toBe(first.invite);
 });

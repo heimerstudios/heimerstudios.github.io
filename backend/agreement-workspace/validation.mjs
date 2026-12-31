@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { makeOffer } from "./offer.mjs";
 import { z } from "zod";
 
 const id = z.string().regex(/^[0-9a-f]{32}$/);
@@ -35,6 +36,7 @@ const draft = z
     id,
     date: z.iso.datetime(),
     archived: z.boolean(),
+    invite: id.optional(),
     name: field,
     company: field,
     email: field.regex(/^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/),
@@ -98,6 +100,21 @@ export function prepareSave(input, current) {
       "Another tab saved first. Copy any unsaved text, then reload to get the latest version.",
       409,
     );
+  const issued = new Set();
+  const previous = new Map(
+    (current?.drafts ?? []).filter((d) => d.invite).map((d) => [d.invite, d]),
+  );
+  for (const d of data.drafts) {
+    if (!d.invite) continue;
+    if (d.archived || d.invite === d.id || issued.has(d.invite))
+      throw new AgreementError("Use a separate client link for each active draft.");
+    issued.add(d.invite);
+    const old = previous.get(d.invite);
+    if (old && !isDeepStrictEqual(old, d))
+      throw new AgreementError("Revoke the existing link before changing the agreement.", 409);
+    const check = makeOffer(d);
+    if (check.error) throw new AgreementError(check.error);
+  }
   if (current) {
     const pins = new Map(data.drafts.map((d) => [d.id, d.pinned]));
     if (

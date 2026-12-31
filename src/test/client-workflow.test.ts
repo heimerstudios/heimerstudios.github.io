@@ -127,3 +127,16 @@ it("keeps test messages inside the studio and never confirms a test row",()=>{
   expect(f.record().Status).toBe("Test only")
   expect(f.out.map(m=>m.to)).toEqual([owner,owner])
 })
+
+it("includes the custom scope, fee terms and reference in the private record and agreement copy",()=>{
+  const f=fixture()
+  const order={...f.order("long"),quoteRef:"HS-SAMPLE",monthlyScope:"Brand content management and editing",specialRequests:"Fees for month three require written agreement.",fee:4200}
+  const result=f.api.handleSubmit_(order,false)
+  expect(result.ok).toBe(true)
+  const saved=f.record()
+  expect(saved["Advance amount (INR)"]).toBe(4200)
+  for(const text of [order.quoteRef,order.monthlyScope,order.specialRequests]){
+    expect(saved["Original order"]).toContain(text)
+    expect(f.out.some(mail=>mail.attachments?.some(a=>a.html.includes(text)))).toBe(true)
+  }
+})

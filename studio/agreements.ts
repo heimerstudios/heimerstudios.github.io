@@ -16,6 +16,7 @@ export type Draft = {
   id: string;
   date: string;
   archived: boolean;
+  invite?: string | undefined;
   name: string;
   company: string;
   email: string;

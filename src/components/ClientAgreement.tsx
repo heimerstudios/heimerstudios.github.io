@@ -8,6 +8,7 @@ import { AgreementReader } from "./AgreementReader"
 import { CLIENT_TERMS_VERSION } from "@/lib/client-config"
 import { clientApiConfigured, requestClientCode, submitClientAgreement, type ClientSubmission } from "@/lib/client-api"
 import { ADVANCE_WINDOW_DAYS, inr, scheduleFor, type EngagementType } from "@/lib/client-schedule"
+import { readOffer, submitOffer, type ClientOffer } from "@/lib/client-offer"
 import "./hire.css"
 import "./client-agreement.css"
 
@@ -258,14 +259,42 @@ function PackageRates({ catalog }: { catalog: Catalog }) {
   )
 }
 
-export default function ClientAgreement({ onClose, catalog = site }: { onClose: () => void; catalog?: Catalog }) {
+type ClientProps = { onClose: () => void; catalog?: Catalog; invitation?: string | null }
+export default function ClientAgreement(props: ClientProps) {
+  const token = props.invitation
+  const [offer,setOffer]=React.useState<ClientOffer|null>(null)
+  const [problem,setProblem]=React.useState("")
+  React.useEffect(()=>{
+    if(token==null)return
+    let active=true
+    void readOffer(token).then(result=>{
+      if(!active)return
+      if(result.ok)setOffer(result.data)
+      else setProblem(result.error)
+    })
+    return ()=>{active=false}
+  },[token])
+  if(token!=null&&!offer)return <div className="hs-ca-wait" role="dialog" aria-label="Client agreement">
+    <div><h2>Heimer Studios</h2>
+    <p role={problem?"alert":"status"}>{problem||"Opening your agreement…"}</p>
+    {problem&&<StudioEmail/>}
+    <button type="button" onClick={props.onClose}>Back to site</button></div>
+  </div>
+  return <OrderForm {...props} offer={offer}/>
+}
+
+function OrderForm({ onClose, catalog = site, invitation, offer }: ClientProps & {offer:ClientOffer|null}) {
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const dialogRef = React.useRef<HTMLDialogElement>(null)
   const signing = clientApiConfigured()
   const [feeBlurred, setFeeBlurred] = React.useState(false)
-  const [type, setType] = React.useState<EngagementType | "">(readPlan)
+  const [type, setType] = React.useState<EngagementType | "">(()=>offer?.type ?? readPlan())
   const [tab, setTab] = React.useState<Tab>(type || "key")
-  const [v, setV] = React.useState<V>(EMPTY)
+  const [v, setV] = React.useState<V>(()=>offer?{
+    ...EMPTY, fee:String(offer.fee), services:[offer.service], quoteRef:offer.reference,
+    monthlyScope:offer.type==="long"?offer.scope:"",deliverables:offer.type==="short"?offer.scope:"",
+    projectName:offer.project, specialRequests:offer.special,revisionRounds:String(offer.rounds),
+  }:EMPTY)
   const [okTerms, setOkTerms] = React.useState(false)
   const [okAuth, setOkAuth] = React.useState(false)
   const [tried, setTried] = React.useState(false)
@@ -435,7 +464,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
     }
     setBusy(true)
     try {
-      const r = await submitClientAgreement(body)
+      const r = invitation && offer ? await submitOffer(invitation,body) : await submitClientAgreement(body)
       if (!r.ok) setServerError(r.error)
       else if (r.data?.ref) {
         setCopySent(r.data.copySent)
@@ -498,7 +527,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                 <ScrambleText text="AGREEMENT" reveal="intro" duration={1400} />
               </h1>
               {signing ? (
-                <p>Choose your project type, review the terms, then fill in your details, verify your email and sign.</p>
+                <p>{offer ? "Review your studio quote and the terms below, then complete your details and verify your email to sign." : "Choose your project type, review the terms, then fill in your details, verify your email and sign."}</p>
               ) : (
                 <p className="hs-ca-notice">Online signing is currently unavailable. To sign, email the studio. <StudioEmail /></p>
               )}
@@ -506,6 +535,19 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
 
             <div className="hs-ca-main" inert={busy}>
               <section className="hs-ca-sec" aria-labelledby="ca-s1">
+                {offer ? <>
+                  <SectionHead no="01" title="Your agreement" />
+                  <div className="hs-ca-offer">
+                    <div className="hs-ca-offer-id">{typeLabel} · {offer.reference}</div>
+                    <h3>{offer.project || "Monthly scope"}</h3>
+                    <p>{offer.scope}</p>
+                    <div className="hs-ca-offer-fee">
+                      <strong>{inr(offer.fee)}</strong> {offer.type==="long"?"first month":"project fee"} · before applicable GST
+                    </div>
+                    {offer.special && <><h3>Order-specific terms</h3><p>{offer.special}</p></>}
+                    <small>{offer.type==="long"?"Standard 3-month minimum term · ":""}{offer.rounds} revision rounds per deliverable</small>
+                  </div>
+                </> : <>
                 <SectionHead no="01" title="Choose your work" />
                 <div className="hs-ca-types" role="radiogroup" aria-labelledby="ca-s1">
                   <button type="button" role="radio" aria-checked={type === "short"} tabIndex={type === "long" ? -1 : 0} onKeyDown={(e) => moveChoice(e, 0)} className={"hs-ca-type" + (type === "short" ? " hs-on" : "")} onClick={() => pickType("short")}>
@@ -521,13 +563,14 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                     <span className="hs-ca-basis">Monthly in advance</span>
                   </button>
                 </div>
+                </>}
               </section>
 
               <section className="hs-ca-sec" aria-labelledby="ca-s2">
                 <SectionHead no="02" title="Read the terms" sub="Read the master terms together with your project or retainer terms." />
                 {type && <button className="hs-ca-jump" type="button" onClick={() => jump("ca-s3")}>{signing ? "Go to your details" : "Preview payments"} ↓</button>}
                 <Terms type={type} tab={tab} setTab={setTab} />
-                <PackageRates catalog={catalog} />
+                {!offer && <PackageRates catalog={catalog} />}
               </section>
 
               {!type ? (
@@ -538,10 +581,10 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                     <SectionHead no="03" title={signing ? "Your details" : "Order preview"}
                       sub={typeLabel + (signing ? ". Match the details to your quote." : ". Enter your quoted fee to preview payments. Nothing is saved or sent.")} />
                     <div className="hs-ca-quote">
-                        <Field id="ca-fee" label={type === "short" ? "Project fee from our quote" : "Monthly fee from our quote"} error={showFeeError} hint="In rupees, excluding GST.">
+                        <Field id="ca-fee" label={type === "short" ? "Project fee from our quote" : offer ? "First month’s fee" : "Monthly fee from our quote"} error={showFeeError} hint="In rupees, excluding GST.">
                           <div className="hs-ca-money">
                             <span aria-hidden="true">₹</span>
-                            <input id="ca-fee" inputMode="numeric" placeholder="Enter amount" value={v.fee} onChange={text("fee")} onBlur={() => setFeeBlurred(true)}
+                            <input id="ca-fee" readOnly={!!offer} inputMode="numeric" placeholder="Enter amount" value={v.fee} onChange={text("fee")} onBlur={() => setFeeBlurred(true)}
                               aria-describedby="ca-fee-help" aria-invalid={!!showFeeError} />
                           </div>
                         </Field>
@@ -589,10 +632,10 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                         {type === "short" ? (
                           <>
                             <Field id="ca-proj" label="Project name" error={errors.projectName}>
-                              <input id="ca-proj" value={v.projectName} onChange={text("projectName")} maxLength={120} />
+                              <input id="ca-proj" readOnly={!!offer} value={v.projectName} onChange={text("projectName")} maxLength={120} />
                             </Field>
                             <Field id="ca-deliv" label="What you want delivered" error={errors.deliverables} className="hs-ca-full" hint="For example: 1 promo video, 60 seconds, 1080p MP4.">
-                              <textarea id="ca-deliv" rows={3} value={v.deliverables} onChange={text("deliverables")} maxLength={800} />
+                              <textarea id="ca-deliv" readOnly={!!offer} rows={3} value={v.deliverables} onChange={text("deliverables")} maxLength={800} />
                             </Field>
                           </>
                         ) : (
@@ -601,20 +644,20 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                               <input id="ca-brand" value={v.brandName} onChange={text("brandName")} maxLength={120} />
                             </Field>
                             <Field id="ca-term" label="Minimum term">
-                              <select id="ca-term" value={v.minTermMonths} onChange={text("minTermMonths")}>
+                              <select id="ca-term" disabled={!!offer} value={v.minTermMonths} onChange={text("minTermMonths")}>
                                 <option value="3">3 months (standard)</option>
                                 <option value="6">6 months</option>
                                 <option value="12">12 months</option>
                               </select>
                             </Field>
-                            <Field id="ca-scope" label="What you need each month" error={errors.monthlyScope} className="hs-ca-full" hint="For example: 4 reels, 8 social designs and 1 explainer animation.">
-                              <textarea id="ca-scope" rows={3} value={v.monthlyScope} onChange={text("monthlyScope")} maxLength={800} />
+                            <Field id="ca-scope" label="What you need each month" error={errors.monthlyScope} className="hs-ca-full" hint={offer?"As specified by the studio in this order.":"For example: 4 reels, 8 social designs and 1 explainer animation."}>
+                              <textarea id="ca-scope" readOnly={!!offer} rows={3} value={v.monthlyScope} onChange={text("monthlyScope")} maxLength={800} />
                             </Field>
                           </>
                         )}
 
                         <Field id="ca-rounds" label="Revision rounds in our quote">
-                          <select id="ca-rounds" value={v.revisionRounds} onChange={text("revisionRounds")}>
+                          <select id="ca-rounds" disabled={!!offer} value={v.revisionRounds} onChange={text("revisionRounds")}>
                             {[2, 3, 4, 5].map((n) => (
                               <option key={n} value={n}>{n} rounds{n === 2 ? " (standard)" : ""}</option>
                             ))}
@@ -631,7 +674,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                             <input id="ca-response" value={v.responseTime} onChange={text("responseTime")} maxLength={80} />
                           </Field>
                         </>}
-                        <div className={"hs-hire-field hs-ca-full hs-ca-chipsbox" + (errors.services ? " hs-hire-bad" : "")} role="group" aria-labelledby="ca-svc-l">
+                        {offer ? <div className="hs-hire-field hs-ca-full"><label>Service category</label><p className="hs-hire-fine">{offer.service} · All services in the written scope above are included.</p></div> : <div className={"hs-hire-field hs-ca-full hs-ca-chipsbox" + (errors.services ? " hs-hire-bad" : "")} role="group" aria-labelledby="ca-svc-l">
                           <label id="ca-svc-l">Services</label>
                           <div className="hs-ca-chips">
                             {[...SERVICES, { title: "Web Development" }].map((s) => (
@@ -641,10 +684,10 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                             ))}
                           </div>
                           {errors.services && <small className="hs-hire-err" role="alert">✕ {errors.services}</small>}
-                        </div>
+                        </div>}
 
                         <Field id="ca-quote" label="Quote reference" optional hint="If our quote had a number or date.">
-                          <input id="ca-quote" value={v.quoteRef} onChange={text("quoteRef")} maxLength={60} />
+                          <input id="ca-quote" readOnly={!!offer} value={v.quoteRef} onChange={text("quoteRef")} maxLength={60} />
                         </Field>
                         <Field id="ca-start" label="Preferred start date" error={errors.startDate} hint="Confirm the booked date, advance and complete brief before kick-off.">
                           <input id="ca-start" type="date" min={todayISO()} value={v.startDate} onChange={text("startDate")} />
@@ -689,9 +732,9 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                         options={[{ value: "Allowed", label: "Allowed, after you release it" }, { value: "Not allowed", label: "Keep it private" }]}
                         hint="Keeping work private can carry a confidentiality premium (Clause 11.2)."
                       />
-                      <Field id="ca-special" label="Anything else we should know" optional className="" >
+                      {!offer && <Field id="ca-special" label="Anything else we should know" optional className="" >
                         <textarea id="ca-special" rows={3} value={v.specialRequests} onChange={text("specialRequests")} maxLength={800} />
-                      </Field>
+                      </Field>}
                     </fieldset>
                     </details>
                   </section>
@@ -718,6 +761,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                     ) : (
                       <p className="hs-ca-empty">{v.fee.trim() ? invalidFee : "Your payment schedule will appear here."}</p>
                     )}
+                    {offer?.special && <p className="hs-ca-signed-terms">{offer.special}</p>}
                     <ol className="hs-ca-next" style={{ marginTop: 22 }}>
                       <li><b>{signing ? "You send this" : "Contact the studio"}</b>{signing ? "We record your submission. Any required signatures follow separately." : "Email us to arrange signing."}</li>
                       <li><b>Studio review</b>We check it against our quote and reply by email.</li>
@@ -735,7 +779,7 @@ export default function ClientAgreement({ onClose, catalog = site }: { onClose: 
                           <span>
                             I have read and accept the Client Service Agreement (Version {CLIENT_TERMS_VERSION}): the{" "}
                             <button type="button" className="hs-hire-link" onClick={() => { setTab("common"); jump("ca-tab-common") }}>Master Terms</button>{" "}
-                            and the {type === "short" ? "Short-term" : "Long-term"} Terms.
+                            and the {type === "short" ? "Short-term" : "Long-term"} Terms.{offer && <> I also accept the scope, fees and order-specific terms of quote {offer.reference}.</>}
                           </span>
                         </label>
                         <label className="hs-hire-check">

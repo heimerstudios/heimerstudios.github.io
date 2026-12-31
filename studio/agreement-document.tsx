@@ -342,7 +342,7 @@ function Order({ draft, book }: { draft: Draft; book: Book }) {
           ["Timeline", draft.timeline],
           ["Revisions", draft.revisions],
           [
-            retainer ? "Monthly fee" : "Project fee",
+            retainer ? "First month" : "Project fee",
             draft.fee ? inr(Number(draft.fee)) + " excl. GST" : "",
           ],
         ].map(([k, v]) =>

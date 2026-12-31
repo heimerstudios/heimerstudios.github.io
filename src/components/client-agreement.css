@@ -223,3 +223,26 @@
 .hs-ca .hs-hire-sign { min-width: 0; gap: 12px; }
 .hs-ca #ca-code { font-variant-numeric: tabular-nums; letter-spacing: .18em; }
 .hs-ca .hs-ca-accept { align-items: start; }
+
+/* Client links show the agreed order ahead of the standard reader. */
+.hs-ca-wait {
+  position: fixed; inset: 0; z-index: 9999; background: #080808; color: white; display: grid;
+  place-items: center; padding: 24px; text-align: center;
+}
+.hs-ca-wait > div { max-width: 420px; display: grid; gap: 20px; line-height: 1.6; }
+.hs-ca-wait h2, .hs-ca-offer-fee strong { font: 900 42px/1.05 var(--display); text-transform: uppercase; }
+.hs-ca-wait button { border: 1px solid #aaa; padding: 14px 24px; border-radius: 40px; color: white; }
+.hs-ca-wait a { color: #ccc; overflow-wrap: anywhere; }
+.hs-ca-offer {
+  border: 1px solid #393939; border-radius: 16px; padding: clamp(18px, 3vw, 36px);
+  background: linear-gradient(125deg, #161616, #0b0b0b); display:grid; gap: 12px;
+}
+.hs-ca-offer h3 { color: #fff; font-weight: 600; font-size: clamp(19px, 2vw, 24px); }
+.hs-ca-offer p, .hs-ca-signed-terms { color: #ddd; white-space: pre-line; line-height: 1.7; font-size: 16px; }
+.hs-ca-offer-id, .hs-ca-offer small { font-size: 13px; color: #bebebe; line-height: 1.65; }
+.hs-ca-offer-id { letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.hs-ca-offer-fee { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; color: #ccc;
+  font-size: 14px; border-block: 1px solid #353535; padding: 18px 0; margin: 6px 0; }
+.hs-ca-offer-fee strong { color: #fff; }
+.hs-ca-signed-terms { margin-top: 15px; border-left: 2px solid #ccc; padding-left: 16px; }
+.hs-ca textarea[readonly] { min-height: 125px; }

@@ -203,13 +203,13 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
     }
   }, [])
   // Client Service Agreement: full-screen page behind the private link /#client-agreement (sent to clients, not in the menu)
-  const [agreementOpen, setAgreementOpen] = React.useState(false)
+  const [agreementRoute, setAgreementRoute] = React.useState("")
   const closeAgreement = React.useCallback(() => {
-    setAgreementOpen(false)
-    if (window.location.hash === "#client-agreement") window.history.replaceState(null, "", window.location.pathname + window.location.search)
+    setAgreementRoute("")
+    if (/^#client-agreement(?:\/|$)/.test(window.location.hash)) window.history.replaceState(null, "", window.location.pathname + window.location.search)
   }, [])
   React.useEffect(() => {
-    const sync = () => setAgreementOpen(window.location.hash === "#client-agreement")
+    const sync = () => setAgreementRoute(/^#client-agreement(?:\/|$)/.test(window.location.hash) ? window.location.hash : "")
     sync()
     window.addEventListener("popstate", sync)
     window.addEventListener("hashchange", sync)
@@ -513,7 +513,7 @@ export default function HeimerStudios({ catalog = site }: { catalog?: Catalog })
       {showcase && <Showcase grid={grid(false, galleries[showcase]?.length ?? 0)} items={galleries[showcase] ?? []} title={showcase} onClose={closeShowcase} />}
       {enqOpen && !pricingOpen && <EnquiryModal picked={[]} onRemove={() => {}} onClose={closeEnq} email={EMAIL} />}
       {pricingOpen && <PricingPage catalog={catalog} email={EMAIL} onClose={closePricing} />}
-      {agreementOpen && <ClientAgreement catalog={catalog} onClose={closeAgreement} />}
+      {agreementRoute && <ClientAgreement key={agreementRoute} invitation={agreementRoute === "#client-agreement" ? null : agreementRoute.slice("#client-agreement/".length)} catalog={catalog} onClose={closeAgreement} />}
       {hireOpen && <HireModal token={hireToken} onClose={closeHire} onFinished={finishHire} />}
 
       {/* 4 — featured work: everything in one grid */}

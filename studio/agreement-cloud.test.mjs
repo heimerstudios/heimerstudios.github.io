@@ -142,3 +142,105 @@ test("never store a draft in a public bucket or fall back to blank after a read 
   assert.equal(reply.status, 503);
   assert.doesNotMatch(await reply.text(), /diagnostic/);
 });
+
+import { clientHandler } from "../backend/agreement-workspace/client-handler.mjs";
+import { prepareSave } from "../backend/agreement-workspace/validation.mjs";
+const token = "e".repeat(32);
+function shared() {
+  const data = example();
+  data.drafts.push({
+    id: "a".repeat(32),
+    name: "Private person",
+    company: "Private studio",
+    project: "Private project label",
+    email: "internal@example.org",
+    type: "long",
+    service: "Video Editing",
+    scope: "Editing and channel management.",
+    timeline: "",
+    fee: "2300",
+    revisions: "",
+    invite: token,
+    date: new Date().toISOString(),
+    archived: false,
+    pinned: { common: 1, short: 1, long: 1 },
+    changes: {},
+    extras: [{ id: "b".repeat(32), title: "Later fees", body: "Confirm changes in writing." }],
+  });
+  return prepareSave(data, null).data;
+}
+test("a client sees only their issued order, never admin details or other drafts", async () => {
+  const b = shared();
+  b.drafts.push({ ...b.drafts[0], scope: "Not for this link", invite: "f".repeat(32) });
+  const server = clientHandler({ read: async () => b });
+  const response = await call(server, { action: "read", token });
+  assert.equal(response.status, 200);
+  const json = await response.json();
+  assert.equal(json.data.special, "Later fees — Confirm changes in writing.");
+  assert.doesNotMatch(
+    JSON.stringify(json),
+    /internal@|Private person|Private project|Not for this|aaaaaaaaaaaaaaa|eeeeeeeeeeeeeee/,
+  );
+  assert.equal((await call(server, { action: "read", token: b.drafts[0].id })).status, 404);
+  assert.equal((await call(server, { action: "read", token: "bad" })).status, 404);
+  b.drafts[0].archived = true;
+  assert.equal((await call(server, { action: "read", token })).status, 404);
+});
+test("issued terms are immutable, and revoking disables outstanding forms", async () => {
+  const b = shared(),
+    changed = structuredClone(b);
+  changed.drafts[0].fee = "500";
+  assert.throws(() => prepareSave(changed, b), /Revoke/);
+  delete changed.drafts[0].invite;
+  const revoked = prepareSave(changed, b).data;
+  const server = clientHandler({ read: async () => revoked });
+  assert.equal((await call(server, { action: "submit", token, order: {} })).status, 404);
+});
+test("rejects altered fees, scope, consent and addenda before the existing signed-order workflow", async () => {
+  const b = shared();
+  let sent;
+  const server = clientHandler({
+    read: async () => b,
+    submit: async (order) => {
+      sent = order;
+      return { ok: true, data: { ref: "CSA-MOCK", copySent: true } };
+    },
+  });
+  const offer = (await (await call(server, { action: "read", token })).json()).data;
+  const sign = (patch) =>
+    call(server, {
+      token,
+      action: "submit",
+      order: {
+        termsAccepted: true,
+        authorityConfirmed: true,
+        challenge: "1".repeat(36),
+        code: "123456",
+        engagement: offer.type,
+        termsVersion: offer.version,
+        fee: offer.fee,
+        quoteRef: offer.reference,
+        services: [offer.service],
+        specialRequests: offer.special,
+        revisionRounds: 2,
+        monthlyScope: offer.scope,
+        minTermMonths: 3,
+        ...patch,
+      },
+    });
+  for (const changed of [
+    { fee: 100 },
+    { specialRequests: "" },
+    { monthlyScope: "another scope" },
+    { minTermMonths: 6 },
+    { termsVersion: "0.1" },
+    { termsAccepted: false },
+  ]) {
+    assert.ok((await sign(changed)).status >= 400);
+    assert.equal(sent, undefined);
+  }
+  assert.equal((await sign({})).status, 200);
+  assert.equal(sent.action, "client_submit");
+  assert.equal(sent.specialRequests, offer.special);
+  assert.equal(sent.monthlyScope, offer.scope);
+});

@@ -43,7 +43,7 @@ async function privateBucket(storage) {
   return storage.from(bucketName);
 }
 
-async function load(files) {
+export async function load(files) {
   const listed = await files.list("", { limit: 1, sortBy: { column: "name", order: "desc" } });
   if (listed.error || !Array.isArray(listed.data)) throw new Error("Cannot list private revisions");
   if (!listed.data.length) return null;

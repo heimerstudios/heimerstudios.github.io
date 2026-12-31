@@ -37,6 +37,7 @@ import {
   problem,
   seed,
   validBlock,
+  uid,
   when,
   privateLocation,
   type Book,
@@ -359,6 +360,11 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
       setBusy(false);
     }
   }
+  function link(create: boolean) {
+    if (!existing || !book || busy || dirty || !cloudMode) return;
+    const updated = { ...existing, invite: create ? uid() : undefined };
+    void persist(nextDraft(book, updated), create ? "Client link ready" : "Client link revoked");
+  }
   function save() {
     if (!book || busy) return;
     if (draft) {
@@ -368,8 +374,15 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
         show(false);
         return;
       }
+      if (
+        draft.invite &&
+        !window.confirm(
+          "Saving edits revokes the existing client link. Create a new link after saving. Continue?",
+        )
+      )
+        return;
       void persist(
-        nextDraft(book, draft),
+        nextDraft(book, { ...draft, invite: undefined }),
         cloudMode ? "Draft saved privately in the cloud" : "Draft saved on this Mac",
       );
     } else if (doc && base) {
@@ -508,6 +521,23 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
                     </span>
                   )}
                 </div>
+                {cloudMode && existing && !dirty && (
+                  <section className="ag-share" aria-label="Share agreement">
+                    {existing.invite ? (
+                      <ClientLink token={existing.invite} busy={busy} revoke={() => link(false)} />
+                    ) : (
+                      <>
+                        <p>
+                          Anyone with this link can read the scope, fee and extra terms. Clients
+                          fill in their own details and verify their email.
+                        </p>
+                        <button className="secondary" disabled={busy} onClick={() => link(true)}>
+                          Create client link <ArrowUpRight />
+                        </button>
+                      </>
+                    )}
+                  </section>
+                )}
                 <fieldset disabled={busy} className="ag-form">
                   {draft && (
                     <ClientForm
@@ -548,12 +578,14 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
               book={book}
               busy={busy}
               edit={start}
-              archive={(d) =>
+              archive={(d) => {
+                if (d.invite && !window.confirm("Archive this draft and revoke its client link?"))
+                  return;
                 void persist(
-                  nextDraft(book, { ...d, archived: !d.archived }),
+                  nextDraft(book, { ...d, invite: undefined, archived: !d.archived }),
                   d.archived ? "Draft restored" : "Draft archived",
-                )
-              }
+                );
+              }}
             />
           )
         ) : !error ? (
@@ -567,5 +599,51 @@ export default function AgreementManager({ menu, onState, cloudMode = false }: P
         </div>
       )}
     </div>
+  );
+}
+
+function ClientLink({ token, revoke, busy }: { token: string; revoke: () => void; busy: boolean }) {
+  const url = "https://heimerstudios.github.io/#client-agreement/" + token;
+  const [label, setLabel] = useState("Copy client link");
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={field}
+        aria-label="Client signing link"
+        value={url}
+        readOnly
+        onFocus={(e) => e.target.select()}
+      />
+      <div>
+        <button
+          className="secondary"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+              setLabel("Copied");
+            } catch {
+              field.current?.select();
+              setLabel("Select and copy");
+            }
+          }}
+        >
+          <Copy />
+          {label}
+        </button>
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          Open
+        </a>
+        <button
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm("Revoke this link? The signed order, if any, will stay unchanged."))
+              revoke();
+          }}
+        >
+          Revoke
+        </button>
+      </div>
+    </>
   );
 }
