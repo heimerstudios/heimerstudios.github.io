@@ -153,6 +153,31 @@ async function loadWorkspace() {
   return state;
 }
 export async function cloudRequest(path: string, body?: object) {
+  if (path === "agreements") {
+    // Keep client details outside the catalog, its history and the publication RPC.
+    const { data, error } = await cloud.functions.invoke("agreement-workspace", {
+      body: body ? { action: "save", workspace: body } : { action: "read" },
+    });
+    if (error) {
+      const response = error.context;
+      if (response instanceof Response) {
+        const problem = await response.json().catch(() => null);
+        if (typeof problem?.error === "string") throw Error(problem.error);
+        if (response.status === 401 || response.status === 403)
+          throw Error("Please sign in again with the studio owner account.");
+      }
+      throw Error("Could not reach private agreements. Check your connection and retry.");
+    }
+    const value = data?.workspace;
+    if (value === null && !body) return null;
+    if (
+      !Number.isSafeInteger(value?.revision) ||
+      !Array.isArray(value?.drafts) ||
+      !Array.isArray(value?.versions)
+    )
+      throw Error("Incomplete response from private agreements. Reload before continuing.");
+    return value;
+  }
   if (path === "workspace") return loadWorkspace();
   if (path === "upload" && body instanceof Blob) return upload(body);
   if (path === "revision") {

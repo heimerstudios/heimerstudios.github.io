@@ -9,11 +9,29 @@ Open [Studio admin](https://heimerstudios.github.io/admin/) on a phone or comput
 
 The website can display the bundled portfolio if the cloud is unavailable. Removing an item from a gallery does not delete previously published media URLs. The public site reads the published catalog only. The editor uses Supabase Auth and row-level permissions. Never put a service key or admin password into the repo.
 
+## Private agreements
+
+Open [Workspace → Agreements](https://heimerstudios.github.io/admin/#agreements) after signing in. Use **New agreement** for a one-time project or choose **Monthly retainer**. Fill in the client or project name to save an unfinished draft. **Save draft** and **⌘S** save your edits. Use the address bar to bookmark a saved draft in the admin workspace. This address is for the editor only.
+
+- **Clauses** lets you search the master terms and the selected order terms by number or wording. Edit a block for this client, compare it with the original and restore it if needed.
+- **Extra terms** lets you add and reorder conditions. The preview combines them with the order and included terms. Review the payment clauses manually when the standard schedule is hidden.
+- In **Templates**, use **Save version** to create a private revision. Each client draft keeps its starting versions. **Version history** can load an older copy for review. Save it as another revision to use it going forward.
+- The copy button starts a fresh client draft with the original template references, service and order type. Client details, fees, scope and custom terms are left out. **Archive** moves a draft out of the active list, and **Restore** brings it back.
+- On smaller screens use **Preview** and **Edit** to switch views. Saving is manual. If another tab saves first, keep a copy of your pending edits and reload before trying again.
+
+The online workspace saves through the `agreement-workspace` Supabase Edge Function. The function checks the signed-in owner against the existing private editor policy before accessing a separate private Storage bucket. Opening the workspace on a new device loads the latest saved data. The 8 MB limit includes all drafts and template revisions. The two latest saved snapshots are retained in normal operation.
+
+The editor manages private templates and drafts. Its bookmarked URLs require admin access. Saving never sends email, creates a signing invitation, changes previously signed orders or replaces the public agreement. Publishing portfolio changes does not publish client data.
+
+For maintainers, the function source lives in `backend/agreement-workspace/`. Deploy the entire directory with its `deno.json` and JWT verification enabled. The GitHub Pages workflow deploys only the website. Keep privileged credentials in the Edge runtime and keep the storage bucket private.
+
 # Heimer Studio on your Mac
 
 Double-click **Open-Studio.command** in Finder, or run `npm run studio` from this project and open [Heimer Studio](http://127.0.0.1:47831/). Keep the Terminal window open while editing. Press Control+C there to stop it. If you reopen the launcher while Studio is running, it opens another tab. Wait for the current draft to save before switching devices.
 
 The editor starts on the Mac's loopback interface. Anyone using this Mac while the server is running can open it. This offline workspace edits local source files independently of the cloud editor. Some original site artwork may need an internet connection.
+
+The Mac version of **Agreements** keeps a separate copy in the local, Git-ignored `.studio/agreements.json` file. Anyone using the local editor or a paired session can access these drafts. Local edits do not sync to the online workspace.
 
 ## Pair a phone
 

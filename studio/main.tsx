@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
@@ -8,6 +8,7 @@ import {
   CirclePlay,
   Eye,
   Film,
+  FileSignature,
   GalleryVerticalEnd,
   Grid2X2,
   HardDrive,
@@ -57,6 +58,8 @@ import {
 } from "./panels";
 import { Pricing } from "./pricing";
 
+const AgreementManager = lazy(() => import("./agreement-manager"));
+const AGREEMENTS = "Agreements";
 const ALL = "Asset library",
   PRICES = "Pricing";
 const icons = [Star, Film, Box, Sparkles, Layers3, PenTool, Shapes];
@@ -66,7 +69,11 @@ type Panel =
 export function App({ initial }: { initial: Workspace }) {
   const { draft, remote, edit, undo, canUndo, canRedo, busy, dirty, sync, failure } =
     useWorkspace(initial);
-  const [page, go] = useState(FEATURED_NAME);
+  const [page, go] = useState(
+    /^#agreements(?:\/[a-f0-9]{32})?$/.test(location.hash) ? AGREEMENTS : FEATURED_NAME,
+  );
+  const agreements = page === AGREEMENTS;
+  const [agreementState, setAgreementState] = useState<"clean" | "dirty" | "saving">("clean");
   const [query, search] = useState("");
   const [filter, setFilter] = useState("all");
   const [device, setDevice] = useState<Device>(() =>
@@ -100,6 +107,20 @@ export function App({ initial }: { initial: Workspace }) {
   const changed = differences(draft, remote.applied);
   const unlocked = !busy && !dirty && !remote.conflict;
   const nav = (name: string) => {
+    if (agreements && name !== AGREEMENTS) {
+      if (agreementState === "saving") return;
+      if (
+        agreementState === "dirty" &&
+        !window.confirm("Leave without saving your agreement edits?")
+      )
+        return;
+      setAgreementState("clean");
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    if (name === AGREEMENTS && !agreements) {
+      toggle(false);
+      history.replaceState(null, "", "#agreements");
+    }
     go(name);
     openDrawer(false);
     document.querySelector(".content")?.scrollTo(0, 0);
@@ -154,7 +175,7 @@ export function App({ initial }: { initial: Workspace }) {
         ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)
       )
         return;
-      if (panel || selected) return;
+      if (agreements || panel || selected) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo(e.shiftKey);
@@ -209,6 +230,10 @@ export function App({ initial }: { initial: Workspace }) {
             <Tags />
             {PRICES}
           </button>
+          <button aria-current={agreements ? "page" : undefined} onClick={() => nav(AGREEMENTS)}>
+            <FileSignature />
+            {AGREEMENTS}
+          </button>
           <h4>Galleries</h4>
           {Object.entries(draft.galleries).map(([name, g], i) => {
             const Icon = icons[i] || GalleryVerticalEnd;
@@ -228,8 +253,13 @@ export function App({ initial }: { initial: Workspace }) {
         <div className="side-end">
           {online ? (
             <button
-              disabled={busy || dirty}
+              disabled={busy || dirty || agreementState === "saving"}
               onClick={async () => {
+                if (
+                  agreementState === "dirty" &&
+                  !window.confirm("Sign out and discard unsaved agreement changes?")
+                )
+                  return;
                 const { cloud } = await import("./cloud");
                 const { error } = await cloud.auth.signOut({ scope: "local" });
                 if (error) notify("Sign out failed. Please retry.");
@@ -241,10 +271,12 @@ export function App({ initial }: { initial: Workspace }) {
           ) : (
             <PhoneAccess />
           )}
-          <button onClick={() => open("history")}>
-            <HistoryIcon />
-            Version history
-          </button>
+          {!agreements && (
+            <button onClick={() => open("history")}>
+              <HistoryIcon />
+              Version history
+            </button>
+          )}
           <button className="mac" onClick={() => open("about")}>
             <span className="local-icon">{online ? <Cloud /> : <HardDrive />}</span>
             <span>
@@ -255,253 +287,268 @@ export function App({ initial }: { initial: Workspace }) {
           </button>
         </div>
       </aside>
-      <div className="work">
-        <header className="toolbar">
-          <button
-            aria-label="Open navigation"
-            className="icon open-menu"
-            onClick={() => openDrawer(true)}
-          >
-            <Menu />
-          </button>
-          <div className="crumb">
-            <PanelLeft />
-            Site editor <ChevronRight /> <b>{gallery ? "Galleries" : page}</b>
-          </div>
-          <div className={"saved" + (failure ? " unsaved" : "")}>
-            <i />
-            {failure
-              ? "Not saved"
-              : busy || dirty
-                ? "Saving…"
-                : remote.conflict
-                  ? "Conflict"
-                  : changed.length || remote.draft.media.length !== remote.applied.media.length
-                    ? "Draft saved"
-                    : online
-                      ? "In sync"
-                      : "On your Mac"}
-          </div>
-          <div className="history">
+      {agreements ? (
+        <Suspense fallback={<div className="toolbar">Loading agreements…</div>}>
+          <AgreementManager
+            cloudMode={online}
+            menu={() => openDrawer(true)}
+            onState={setAgreementState}
+          />
+        </Suspense>
+      ) : (
+        <div className="work">
+          <header className="toolbar">
             <button
-              className="icon"
-              title="Undo (⌘Z)"
-              aria-label="Undo"
-              disabled={!canUndo}
-              onClick={() => undo()}
+              aria-label="Open navigation"
+              className="icon open-menu"
+              onClick={() => openDrawer(true)}
             >
-              <Undo2 />
+              <Menu />
             </button>
+            <div className="crumb">
+              <PanelLeft />
+              Site editor <ChevronRight /> <b>{gallery ? "Galleries" : page}</b>
+            </div>
+            <div className={"saved" + (failure ? " unsaved" : "")}>
+              <i />
+              {failure
+                ? "Not saved"
+                : busy || dirty
+                  ? "Saving…"
+                  : remote.conflict
+                    ? "Conflict"
+                    : changed.length || remote.draft.media.length !== remote.applied.media.length
+                      ? "Draft saved"
+                      : online
+                        ? "In sync"
+                        : "On your Mac"}
+            </div>
+            <div className="history">
+              <button
+                className="icon"
+                title="Undo (⌘Z)"
+                aria-label="Undo"
+                disabled={!canUndo}
+                onClick={() => undo()}
+              >
+                <Undo2 />
+              </button>
+              <button
+                className="icon"
+                title="Redo (⇧⌘Z)"
+                aria-label="Redo"
+                disabled={!canRedo}
+                onClick={() => undo(true)}
+              >
+                <Redo2 />
+              </button>
+            </div>
             <button
-              className="icon"
-              title="Redo (⇧⌘Z)"
-              aria-label="Redo"
-              disabled={!canRedo}
-              onClick={() => undo(true)}
+              className="secondary preview-btn"
+              aria-label="Preview"
+              aria-pressed={preview}
+              onClick={() => toggle(!preview)}
             >
-              <Redo2 />
+              <Eye />
+              Preview
             </button>
-          </div>
-          <button
-            className="secondary preview-btn"
-            aria-label="Preview"
-            aria-pressed={preview}
-            onClick={() => toggle(!preview)}
-          >
-            <Eye />
-            Preview
-          </button>
-          <button className="review" onClick={() => open("review")}>
-            Review{changed.length > 0 && <span>{changed.length}</span>}
-            <ArrowUpRight />
-          </button>
-        </header>
-        <div className="workspace">
-          <main className="content">
-            <div className="inside">
-              {(failure || remote.conflict) && (
-                <div className="error" role="alert">
-                  {failure || "Your site files changed outside the editor."}
-                  <button
-                    className="plain"
-                    onClick={() => (remote.conflict ? open("reset") : void sync())}
-                  >
-                    {remote.conflict ? "Reset draft" : "Retry"}
-                  </button>
-                </div>
-              )}
-              <div className="page-title">
-                <div>
-                  <h1>{page}</h1>
-                  <p>
-                    {pricing ? "5 services · 15 packages" : items.length + " assets"}
-                    {!pricing && (
-                      <>
-                        <span>·</span>
-                        {videoCount} videos<span>·</span>
-                        {items.length - videoCount} photos
-                      </>
-                    )}
-                  </p>
-                </div>
-                {!pricing && (
-                  <div className="actions">
-                    {gallery && (
-                      <button className="secondary" onClick={() => open("pick")}>
-                        <Plus />
-                        From library
-                      </button>
-                    )}
-                    <button className="primary" onClick={() => open("upload")}>
-                      <Upload />
-                      Upload
+            <button className="review" onClick={() => open("review")}>
+              Review{changed.length > 0 && <span>{changed.length}</span>}
+              <ArrowUpRight />
+            </button>
+          </header>
+          <div className="workspace">
+            <main className="content">
+              <div className="inside">
+                {(failure || remote.conflict) && (
+                  <div className="error" role="alert">
+                    {failure || "Your site files changed outside the editor."}
+                    <button
+                      className="plain"
+                      onClick={() => (remote.conflict ? open("reset") : void sync())}
+                    >
+                      {remote.conflict ? "Reset draft" : "Retry"}
                     </button>
                   </div>
                 )}
-                {pricing && <Devices device={device} setDevice={deviceChange} />}
-              </div>
-              {pricing ? (
-                <Pricing draft={draft} edit={edit} category={category} setCategory={setCategory} />
-              ) : (
-                <>
-                  <div className="tools">
-                    {gallery ? (
-                      <Devices device={device} setDevice={deviceChange} />
-                    ) : (
-                      <>
-                        <label className="search">
-                          <Search />
-                          <input
-                            value={query}
-                            onChange={(e) => search(e.target.value)}
-                            type="search"
-                            placeholder="Search assets"
-                          />
-                        </label>
-                        <select
-                          value={filter}
-                          aria-label="Media type"
-                          onChange={(e) => setFilter(e.target.value)}
-                        >
-                          <option value="all">All media</option>
-                          <option value="image">Photos</option>
-                          <option value="video">Videos</option>
-                        </select>
-                      </>
-                    )}
-                    <div className="spacer" />
-                    {page === FEATURED_NAME && (
-                      <button
-                        className="plain layout-button"
-                        aria-label="Layout"
-                        onClick={() => open("layout")}
-                      >
-                        <SlidersHorizontal />
-                        Layout
-                      </button>
-                    )}
-                    <div className="seg views">
-                      <button
-                        title="Grid view"
-                        aria-label="Grid view"
-                        aria-pressed={!list}
-                        onClick={() => setList(false)}
-                      >
-                        <Grid2X2 />
-                      </button>
-                      <button
-                        title="List view"
-                        aria-label="List view"
-                        aria-pressed={list}
-                        onClick={() => setList(true)}
-                      >
-                        <List />
-                      </button>
-                    </div>
-                  </div>
-                  {gallery && device === "mobile" && (
-                    <div className="linked">
-                      {gallery.mobile === null ? (
-                        "Linked to desktop. Editing here creates a mobile layout."
-                      ) : (
+                <div className="page-title">
+                  <div>
+                    <h1>{page}</h1>
+                    <p>
+                      {pricing ? "5 services · 15 packages" : items.length + " assets"}
+                      {!pricing && (
                         <>
-                          Custom mobile layout
-                          <button className="plain" onClick={() => open("match")}>
-                            <Undo2 />
-                            Match desktop
-                          </button>
+                          <span>·</span>
+                          {videoCount} videos<span>·</span>
+                          {items.length - videoCount} photos
                         </>
                       )}
+                    </p>
+                  </div>
+                  {!pricing && (
+                    <div className="actions">
+                      {gallery && (
+                        <button className="secondary" onClick={() => open("pick")}>
+                          <Plus />
+                          From library
+                        </button>
+                      )}
+                      <button className="primary" onClick={() => open("upload")}>
+                        <Upload />
+                        Upload
+                      </button>
                     </div>
                   )}
-                  {gallery && items.length > 0 && (
-                    <Board
-                      key={page + device}
-                      tablet={device === "mobile" && preview && widths.mobile === 768}
-                      data={draft}
-                      assets={items}
-                      device={device}
-                      page={page}
-                      list={list}
-                      edit={edit}
-                      select={select}
-                    />
-                  )}
-                  {library && (
-                    <div className={list ? "media-list" : "media-grid"}>
-                      {shown.map((m) => (
-                        <article key={m.id} className="tile">
-                          <button
-                            className="media-open"
-                            onClick={() => select(m.id)}
-                            aria-label={"Edit " + m.title}
+                  {pricing && <Devices device={device} setDevice={deviceChange} />}
+                </div>
+                {pricing ? (
+                  <Pricing
+                    draft={draft}
+                    edit={edit}
+                    category={category}
+                    setCategory={setCategory}
+                  />
+                ) : (
+                  <>
+                    <div className="tools">
+                      {gallery ? (
+                        <Devices device={device} setDevice={deviceChange} />
+                      ) : (
+                        <>
+                          <label className="search">
+                            <Search />
+                            <input
+                              value={query}
+                              onChange={(e) => search(e.target.value)}
+                              type="search"
+                              placeholder="Search assets"
+                            />
+                          </label>
+                          <select
+                            value={filter}
+                            aria-label="Media type"
+                            onChange={(e) => setFilter(e.target.value)}
                           >
-                            <div className="cover">
-                              <Thumb asset={m} />
-                              <span className="kind">
-                                {m.type === "video" ? <CirclePlay /> : <Photo />}
-                              </span>
-                            </div>
-                            <div className="meta">
-                              <strong>{m.title}</strong>
-                              <small>
-                                {m.type === "video" ? "Video" : "Photo"} · {m.aspect}
-                              </small>
-                              <PencilLine className="pen" />
-                            </div>
-                          </button>
-                        </article>
-                      ))}
+                            <option value="all">All media</option>
+                            <option value="image">Photos</option>
+                            <option value="video">Videos</option>
+                          </select>
+                        </>
+                      )}
+                      <div className="spacer" />
+                      {page === FEATURED_NAME && (
+                        <button
+                          className="plain layout-button"
+                          aria-label="Layout"
+                          onClick={() => open("layout")}
+                        >
+                          <SlidersHorizontal />
+                          Layout
+                        </button>
+                      )}
+                      <div className="seg views">
+                        <button
+                          title="Grid view"
+                          aria-label="Grid view"
+                          aria-pressed={!list}
+                          onClick={() => setList(false)}
+                        >
+                          <Grid2X2 />
+                        </button>
+                        <button
+                          title="List view"
+                          aria-label="List view"
+                          aria-pressed={list}
+                          onClick={() => setList(true)}
+                        >
+                          <List />
+                        </button>
+                      </div>
                     </div>
-                  )}
-                  {shown.length === 0 && (
-                    <div className="empty">
-                      <Images />
-                      <h2>{library ? "No matching media" : "No work here yet"}</h2>
-                      <p>
-                        {library
-                          ? "Try a different search or filter."
-                          : "Upload a file or add a project from your library."}
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </main>
-          {preview && (
-            <Preview
-              key={device + keyPage}
-              width={widths[device]}
-              setWidth={(value) => setWidths((prev) => ({ ...prev, [device]: value }))}
-              draft={draft}
-              device={device}
-              page={keyPage}
-              close={() => toggle(false)}
-            />
-          )}
+                    {gallery && device === "mobile" && (
+                      <div className="linked">
+                        {gallery.mobile === null ? (
+                          "Linked to desktop. Editing here creates a mobile layout."
+                        ) : (
+                          <>
+                            Custom mobile layout
+                            <button className="plain" onClick={() => open("match")}>
+                              <Undo2 />
+                              Match desktop
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {gallery && items.length > 0 && (
+                      <Board
+                        key={page + device}
+                        tablet={device === "mobile" && preview && widths.mobile === 768}
+                        data={draft}
+                        assets={items}
+                        device={device}
+                        page={page}
+                        list={list}
+                        edit={edit}
+                        select={select}
+                      />
+                    )}
+                    {library && (
+                      <div className={list ? "media-list" : "media-grid"}>
+                        {shown.map((m) => (
+                          <article key={m.id} className="tile">
+                            <button
+                              className="media-open"
+                              onClick={() => select(m.id)}
+                              aria-label={"Edit " + m.title}
+                            >
+                              <div className="cover">
+                                <Thumb asset={m} />
+                                <span className="kind">
+                                  {m.type === "video" ? <CirclePlay /> : <Photo />}
+                                </span>
+                              </div>
+                              <div className="meta">
+                                <strong>{m.title}</strong>
+                                <small>
+                                  {m.type === "video" ? "Video" : "Photo"} · {m.aspect}
+                                </small>
+                                <PencilLine className="pen" />
+                              </div>
+                            </button>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                    {shown.length === 0 && (
+                      <div className="empty">
+                        <Images />
+                        <h2>{library ? "No matching media" : "No work here yet"}</h2>
+                        <p>
+                          {library
+                            ? "Try a different search or filter."
+                            : "Upload a file or add a project from your library."}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </main>
+            {preview && (
+              <Preview
+                key={device + keyPage}
+                width={widths[device]}
+                setWidth={(value) => setWidths((prev) => ({ ...prev, [device]: value }))}
+                draft={draft}
+                device={device}
+                page={keyPage}
+                close={() => toggle(false)}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {selected && (
         <AssetDialog
           item={selected}

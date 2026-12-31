@@ -7,6 +7,7 @@ import { mediaAliases } from "../lib/asset-url";
 
 const api = vi.hoisted(() => ({
   read: vi.fn(),
+  invoke: vi.fn(),
   write: vi.fn(),
   copy: vi.fn(),
   sign: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("@supabase/supabase-js", () => ({
       return query;
     },
     rpc: api.write,
+    functions: { invoke: api.invoke },
     storage: {
       listBuckets: api.buckets,
       from: () => ({ copy: api.copy, createSignedUrls: api.sign }),
@@ -106,4 +108,33 @@ it("does not publish a broken gallery when a copy fails", async () => {
   mediaAliases.set("draft:test", "signed");
   clearEditor();
   expect(mediaAliases.size).toBe(0);
+});
+
+it("uses the separate private function for agreements without sending data to the site", async () => {
+  const draft = { revision: 1, drafts: [], versions: [] };
+  api.invoke
+    .mockResolvedValueOnce({ data: { workspace: null } })
+    .mockResolvedValueOnce({ data: { workspace: draft } });
+  expect(await cloudRequest("agreements")).toBeNull();
+  expect(await cloudRequest("agreements", draft)).toEqual(draft);
+  expect(api.invoke).toHaveBeenNthCalledWith(1, "agreement-workspace", {
+    body: { action: "read" },
+  });
+  expect(api.invoke).toHaveBeenNthCalledWith(2, "agreement-workspace", {
+    body: { action: "save", workspace: draft },
+  });
+  expect(api.write).not.toHaveBeenCalled();
+  expect(api.copy).not.toHaveBeenCalled();
+  expect(api.buckets).not.toHaveBeenCalled();
+});
+it("does not treat an unavailable cloud workspace as an empty book", async () => {
+  api.invoke.mockResolvedValueOnce({ data: null, error: new Error("offline") });
+  await expect(cloudRequest("agreements")).rejects.toThrow("private agreements");
+  api.invoke.mockResolvedValueOnce({ data: {} });
+  await expect(cloudRequest("agreements")).rejects.toThrow("Incomplete");
+  api.invoke.mockResolvedValueOnce({
+    error: { context: Response.json({ error: "Another device saved first." }, { status: 409 }) },
+  });
+  await expect(cloudRequest("agreements", {})).rejects.toThrow("Another device");
+  expect(api.write).not.toHaveBeenCalled();
 });

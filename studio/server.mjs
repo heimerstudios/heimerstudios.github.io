@@ -1,3 +1,4 @@
+import { createAgreementStore } from "./agreement-store.mjs";
 import { createPhoneAccess } from "./pairing.mjs";
 import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
@@ -11,6 +12,7 @@ import { createStore, error, formats, limit } from "./storage.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const ui = join(root, ".studio/ui");
 const store = createStore(root);
+const agreements = createAgreementStore(root);
 const port = Number(process.env.STUDIO_PORT || 47831);
 const host = "127.0.0.1:" + port;
 const origin = "http://" + host;
@@ -141,6 +143,8 @@ async function handle(req, res, expected, phone) {
     }
     if (path.startsWith("/api/")) {
       if (req.headers["x-heimer-studio"] !== "local") throw error("Use the editor.", 403);
+      if (req.method === "GET" && path === "/api/agreements")
+        return respond(200, agreements.read());
       if (req.method === "GET" && !phone && path === "/api/phone")
         return respond(200, phones.status());
       if (req.method === "GET" && path === "/api/revision")
@@ -151,6 +155,11 @@ async function handle(req, res, expected, phone) {
       if (path === "/api/upload")
         return respond(201, store.upload(await body(req, limit), req.headers["content-type"]));
       if (req.headers["content-type"] !== "application/json") throw error("JSON required.");
+      if (path === "/api/agreements")
+        return respond(
+          200,
+          agreements.save(JSON.parse((await body(req, 8 * 1024 * 1024)).toString())),
+        );
       const input = JSON.parse((await body(req, 3 * 1024 * 1024)).toString());
       if (!phone && path === "/api/phone/start")
         return respond(200, await phones.start(input.address, port));
